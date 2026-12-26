@@ -22,15 +22,15 @@
     if (!source || typeof source !== "object") return null;
     const name = normalizeText(source.name);
     if (!name) return null;
-    // Bản rất cũ chỉ có taxableIncome: coi là lương, thưởng bằng 0.
-    const legacy = source.salary === undefined;
+    // Bản sao lưu chỉ có taxableIncome: coi là lương, thưởng bằng 0.
+    const incomeOnly = source.salary === undefined;
     return {
       stt: Number(source.stt) || 0,
       name,
       type,
       unit: normalizeText(source.unit),
-      salary: numberOrNull(legacy ? source.taxableIncome : source.salary),
-      bonus: legacy ? 0 : numberOrNull(source.bonus),
+      salary: numberOrNull(incomeOnly ? source.taxableIncome : source.salary),
+      bonus: incomeOnly ? 0 : numberOrNull(source.bonus),
       otherIncome: amount(source.otherIncome),
       bhxh: numberOrNull(source.bhxh),
       bhyt: numberOrNull(source.bhyt),
@@ -62,10 +62,9 @@
   function sanitizeTaxConfig(source, year) {
     const config = App.defaultTaxConfig(year);
     if (!source || typeof source !== "object") return config;
-    for (const key of ["self", "dependent", "otherDeduction"]) {
+    for (const key of ["self", "dependent"]) {
       if (Number.isFinite(source[key]) && source[key] >= 0) config[key] = source[key];
     }
-    if (source.selfBasis === "months") config.selfBasis = "months";
     const brackets = Array.isArray(source.brackets) ? source.brackets : [];
     const valid =
       brackets.length >= 2 &&

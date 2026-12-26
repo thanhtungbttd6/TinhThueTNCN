@@ -5,3 +5,6 @@ tests/e2e/output/
 *.xls
 *.xlsx
 Sao_luu_*.json
+
+# Dữ liệu mẫu là dữ liệu giả, do tools/make-sample.js tạo ra
+!du-lieu-mau/*.xlsx

@@ -4,8 +4,7 @@
 
   const DB_NAME = "thue_tncn";
   const STORE = "app";
-  const LEGACY_DB = "tncn_qdnd_local_v3"; // nơi lưu của các bản trước 2.0
-  const LEGACY_KEYS = [`${LEGACY_DB}_state`, "tncn_sidebar"];
+  const FORMER_DB = "tncn_qdnd_local_v3"; // tên kho trước 2.0, chỉ dùng khi xóa toàn bộ
 
   let db = null;
 
@@ -41,31 +40,13 @@
     localStorage.setItem(`${DB_NAME}_${key}`, JSON.stringify(value));
   }
 
+  /* Xóa mọi dữ liệu phần mềm từng lưu trên trình duyệt này. */
   async function clear() {
+    [`${FORMER_DB}_state`, "tncn_sidebar"].forEach((key) => localStorage.removeItem(key));
+    if (db) indexedDB.deleteDatabase(FORMER_DB);
     if (db) return toPromise(store("readwrite").clear());
     localStorage.removeItem(`${DB_NAME}_state`);
   }
 
-  /* ---------- Dữ liệu của phiên bản cũ ---------- */
-  async function hasLegacyData() {
-    try {
-      if (localStorage.getItem(LEGACY_KEYS[0])) return true;
-      const list = indexedDB.databases ? await indexedDB.databases() : [];
-      return list.some((item) => item.name === LEGACY_DB);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function removeLegacyData() {
-    LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.deleteDatabase(LEGACY_DB);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error("blocked")); // bản cũ đang mở ở tab khác
-    });
-  }
-
-  App.storage = { open, get, put, clear, hasLegacyData, removeLegacyData };
+  App.storage = { open, get, put, clear };
 })((window.TNCN = window.TNCN || {}));

@@ -11,6 +11,7 @@ Phần mềm tính thuế TNCN từ bảng lương, chạy offline bằng cách 
 ```bash
 npm test            # node --test, không cần cài gì
 npm run test:e2e    # Playwright, mở index.html qua file://
+npm run sample      # tạo lại du-lieu-mau/ từ tools/make-sample.js
 ```
 
 ## Ràng buộc bắt buộc
@@ -33,6 +34,7 @@ Mỗi file JavaScript là một IIFE gắn vào đối tượng chung `window.TN
 | `js/ui/` | Icon, hộp thoại, âm thanh, bộ lọc đơn vị, bảng, thẻ tháng |
 | `js/views/` | Từng màn hình; `js/app.js` khởi động và điều hướng |
 | `css/` | `tokens` (màu, font), `base`, `layout`, `components`, `tables`, `views` |
+| `tools/`, `du-lieu-mau/` | Script tạo dữ liệu mẫu và kết quả của nó; toàn bộ là dữ liệu giả |
 | `tests/` | `unit/` chạy bằng `node:test`; `e2e/` chạy bằng Playwright |
 
 ## Quy ước

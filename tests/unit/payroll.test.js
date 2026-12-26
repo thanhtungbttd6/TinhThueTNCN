@@ -62,10 +62,12 @@ test("thiếu cột bắt buộc thì dừng và nêu tên cột", () => {
   assert.throws(() => parse([row(1, "Người Thử A", "c1")], head), /BHXH/);
 });
 
-test("khôi phục được bản sao lưu của phiên bản cũ", () => {
+test("khôi phục được bản sao lưu chỉ có tổng thu nhập, bỏ cấu hình không còn dùng", () => {
   const old = {
     year: 2025,
-    taxConfigs: { 2025: { self: 11e6, dependent: 4400000, brackets: [{ limit: "x", rate: 5 }] } },
+    taxConfigs: {
+      2025: { self: 11e6, dependent: 4400000, otherDeduction: 1e6, selfBasis: "months", brackets: [{ limit: "x", rate: 5 }] },
+    },
     dataByYear: {
       2025: {
         1: { SQ: [{ stt: 1, name: "Người Thử A", taxableIncome: 9e6, bhxh: 1, bhyt: 2, dependents: 0 }] },
@@ -78,5 +80,5 @@ test("khôi phục được bản sao lưu của phiên bản cũ", () => {
   assert.equal(state.dataByYear[2025][1].SQ[0].salary, 9e6);
   assert.equal(state.dataByYear[2025][1].CN.length, 0);
   assert.equal(state.taxConfigs[2025].brackets.length, 7);
-  assert.equal(state.taxConfigs[2025].selfBasis, "year");
+  assert.deepEqual(Object.keys(state.taxConfigs[2025]), ["self", "dependent", "brackets"]);
 });

@@ -28,7 +28,7 @@
 
   function fill(person) {
     const values = { ...person, insurance: tax.insuranceOf(person) };
-    values.otherDeduction ??= App.state.taxConfig().otherDeduction;
+    values.otherDeduction ??= 0;
     input("name").value = person.name;
     input("unit").value = person.unit;
     input("dependents").value = person.dependents ?? "";

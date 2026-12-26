@@ -66,7 +66,6 @@ test("quyết toán: giảm trừ bản thân đủ 12 tháng dù chỉ có 6 th
   assert.equal(r.dependent, 37200000);
   assert.equal(r.taxable, 16800000);
   assert.equal(r.actual, 840000);
-  assert.equal(tax.annual(p, { ...config2026, selfBasis: "months" }).personal, 93e6);
 });
 
 test("quyết toán: đủ 12 tháng lương đều thì bằng 12 lần thuế tháng", () => {

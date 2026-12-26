@@ -7,6 +7,7 @@ const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
 const OUTPUT = path.join(__dirname, "output");
+const SAMPLE = path.join(__dirname, "../../du-lieu-mau");
 const INDEX = pathToFileURL(path.join(__dirname, "../../index.html")).href;
 
 /* Tạo bảng lương giả ngay trong trang bằng bộ ghi Excel của ứng dụng. */
@@ -107,20 +108,8 @@ async function main() {
   };
   const xlsx = (buffer) => ({ name: "bang-luong-thu.xlsx", mimeType: "application/octet-stream", buffer });
 
-  await step("màn hình chào, dữ liệu phiên bản cũ được nhận ra và xóa", async () => {
+  await step("màn hình chào, font và năm trống", async () => {
     await page.goto(INDEX);
-    await page.evaluate(
-      () =>
-        new Promise((done) => {
-          const request = indexedDB.open("tncn_qdnd_local_v3", 1);
-          request.onsuccess = () => (request.result.close(), done());
-        }),
-    );
-    await page.reload();
-    await page.waitForSelector("#legacyNotice:not([hidden])");
-    await page.click("#legacyRemove");
-    await page.click("#dialogOk");
-    await page.waitForSelector("#legacyNotice", { state: "hidden" });
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, ""));
@@ -220,12 +209,12 @@ async function main() {
     }
   });
 
-  await step("cấu hình: đổi cách giảm trừ, sao lưu, xóa hết rồi khôi phục", async () => {
+  await step("cấu hình: đổi mức giảm trừ, sao lưu, xóa hết rồi khôi phục", async () => {
     await go("annual");
     const before = await page.textContent("#annualTable .total");
     await go("settings");
     await shot("08-cau-hinh", true);
-    await page.check("input[name=selfBasis][value=months]");
+    await page.fill("#set-self", "16.000.000");
     await page.click("#settingsSave");
     await expectText("#toasts", /Đã lưu cấu hình/);
     await go("annual");
@@ -234,8 +223,17 @@ async function main() {
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#backup")]);
     const file = path.join(OUTPUT, "sao-luu.json");
     await download.saveAs(file);
+    await page.evaluate(
+      (name) =>
+        new Promise((done) => {
+          const request = indexedDB.open(name, 1);
+          request.onsuccess = () => (request.result.close(), done());
+        }),
+      "tncn_qdnd_local_v3",
+    );
     await page.click("#clearAll");
     await page.click("#dialogOk");
+    await page.waitForFunction(async () => (await indexedDB.databases()).every((d) => d.name === "thue_tncn"));
     await page.click("#welcomeStart");
     await expectText("#statMonths", /^0\/12$/);
     await go("settings");
@@ -258,6 +256,24 @@ async function main() {
       console.log(`  ${(await page.locator("#monthlyTable .total").allInnerTexts()).join("\n  ")}`);
     });
   }
+
+  await step("dữ liệu mẫu: khôi phục 11 tháng, nhập tháng 12, quyết toán đủ năm", async () => {
+    await go("settings");
+    await page.setInputFiles("#restore", path.join(SAMPLE, "Du_lieu_mau_2026_11_thang.json"));
+    await page.click("#dialogOk");
+    await expectText("#statMonths", /^11\/12$/);
+    await shot("09-mau-11-thang");
+    await importMonth(12, path.join(SAMPLE, "Luong_thang_12_2026.xlsx"));
+    assert.doesNotMatch(await page.textContent("#importNotes"), /thiếu số liệu/);
+    await shot("10-mau-thang-12");
+    await page.click("[data-act=save]");
+    await expectText('#importMonths [data-month="12"]', /SQ/);
+    await go("home");
+    await expectText("#statMonths", /^12\/12$/);
+    await go("annual");
+    assert.ok(await page.isHidden("#annualNotice"));
+    await shot("11-mau-quyet-toan");
+  });
 
   assert.deepEqual(problems, [], "có lỗi trong console");
   await browser.close();

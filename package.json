@@ -1,10 +1,11 @@
 {
   "name": "thue-tncn",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Quản lý thuế TNCN từ bảng lương, chạy offline trên trình duyệt",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
-    "test:e2e": "node tests/e2e/app.e2e.js"
+    "test:e2e": "node tests/e2e/app.e2e.js",
+    "sample": "node tools/make-sample.js"
   }
 }

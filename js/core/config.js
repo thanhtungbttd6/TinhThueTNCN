@@ -3,7 +3,7 @@
 (function (App) {
   "use strict";
 
-  App.VERSION = "2.0.0";
+  App.VERSION = "2.1.0";
   App.APP_NAME = "Quản lý Thuế TNCN";
 
   App.MONTHS = Array.from({ length: 12 }, (_, i) => `Tháng ${String(i + 1).padStart(2, "0")}`);
@@ -55,18 +55,17 @@
     ],
   };
 
-  /* selfBasis: "year"   = quyết toán năm giảm trừ bản thân đủ 12 tháng
-                "months" = chỉ tính số tháng có dữ liệu lương */
   App.defaultTaxConfig = function (year) {
     const base = Number(year) <= 2025 ? TAX_2025 : TAX_2026;
     return {
       self: base.self,
       dependent: base.dependent,
-      otherDeduction: 0,
-      selfBasis: "year",
       brackets: base.brackets.map((b) => ({ ...b })),
     };
   };
+
+  /* Quyết toán năm luôn giảm trừ bản thân đủ 12 tháng, không phụ thuộc số tháng có lương. */
+  App.SELF_DEDUCTION_MONTHS = 12;
 
   /* Số thuế còn phải nộp sau quyết toán từ mức này trở xuống được miễn. */
   App.SETTLEMENT_WAIVER = 50000;

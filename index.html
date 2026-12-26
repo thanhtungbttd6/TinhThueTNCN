@@ -74,11 +74,6 @@
       <p class="muted" id="welcomeNote"></p>
       <button type="button" class="btn primary lg" id="welcomeStart">Bắt đầu<svg class="ic"><use href="#i-arrow"/></svg></button>
       <p class="secure"><svg class="ic"><use href="#i-shield"/></svg>Dữ liệu chỉ lưu trên máy này</p>
-      <div class="notice warn" id="legacyNotice" hidden>
-        <svg class="ic"><use href="#i-warn"/></svg>
-        <div><p>Trình duyệt này còn dữ liệu của phiên bản cũ. Bản mới không dùng dữ liệu đó.</p>
-        <button type="button" class="btn ghost sm" id="legacyRemove">Xóa dữ liệu cũ</button></div>
-      </div>
     </div>
   </div>
   <footer data-version></footer>
@@ -176,12 +171,8 @@
         <div class="form-grid three">
           <label>Bản thân (đồng/tháng)<input class="money" id="set-self" type="text" inputmode="numeric" autocomplete="off"></label>
           <label>Mỗi người phụ thuộc (đồng/tháng)<input class="money" id="set-dependent" type="text" inputmode="numeric" autocomplete="off"></label>
-          <label>Giảm trừ khác mặc định (đồng/tháng)<input class="money" id="set-otherDeduction" type="text" inputmode="numeric" autocomplete="off"></label>
         </div>
-        <fieldset class="choices"><legend>Giảm trừ bản thân khi quyết toán năm</legend>
-          <label><input type="radio" name="selfBasis" value="year"><span><b>Đủ 12 tháng</b><small>Theo quy định hiện hành, kể cả người có lương dưới 12 tháng</small></span></label>
-          <label><input type="radio" name="selfBasis" value="months"><span><b>Theo số tháng có lương</b><small>Cách tính của phiên bản cũ</small></span></label>
-        </fieldset>
+        <p class="muted">Khi quyết toán năm, giảm trừ bản thân được tính đủ 12 tháng, kể cả người có lương dưới 12 tháng. Người phụ thuộc tính theo từng tháng trong bảng lương.</p>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Biểu thuế lũy tiến từng phần</h3><button type="button" class="btn ghost sm" id="bracketAdd"><svg class="ic"><use href="#i-plus"/></svg>Thêm bậc</button></div>

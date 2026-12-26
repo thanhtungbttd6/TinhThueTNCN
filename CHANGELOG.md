@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## 2.1.0 (26/12/2026)
+
+- Quyết toán năm luôn giảm trừ bản thân đủ 12 tháng. Bỏ lựa chọn tính theo số tháng có lương.
+- Bỏ "Giảm trừ khác mặc định" áp cho mọi người. Giảm trừ khác chỉ nhập cho từng người, từng tháng.
+- Bỏ thông báo về dữ liệu cũ ở màn hình chào. "Xóa toàn bộ dữ liệu" xóa luôn dữ liệu do các bản trước 2.0 để lại trên trình duyệt.
+- Ghi nhận phụ cấp trách nhiệm và 15% UBKTĐ là khoản không chịu thuế.
+- Thêm dữ liệu mẫu năm 2026: 11 tháng đã nhập và bảng lương tháng 12.
+
 ## 2.0.0 (26/12/2026)
 
 ### Giao diện

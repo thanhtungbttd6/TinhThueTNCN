@@ -61,8 +61,6 @@
     return { ...result, rate, taxTotal: tax, reduction, actual, remaining: actual - parts.paid };
   }
 
-  const otherDeductionOf = (p, config) => (isNil(p.otherDeduction) ? num(config.otherDeduction) : p.otherDeduction);
-
   function monthly(p, config) {
     const missing = missingFields(p);
     if (missing.length) return { complete: false, missing };
@@ -75,7 +73,7 @@
         personal: config.self,
         dependent: p.dependents * config.dependent,
         insurance: insuranceOf(p),
-        otherDeduction: otherDeductionOf(p, config),
+        otherDeduction: num(p.otherDeduction),
         reduction: num(p.taxReduction),
         paid: num(p.taxPaid),
       },
@@ -86,24 +84,23 @@
 
   /* person: một phần tử của App.peopleOfYear() */
   function annual(person, config) {
-    const { records, months } = person;
+    const { records } = person;
     const missing = records
       .map((r) => ({ month: r.month, fields: missingFields(r) }))
       .filter((item) => item.fields.length);
     if (missing.length) return { complete: false, missing };
 
     const sum = (pick) => records.reduce((total, r) => total + num(pick(r)), 0);
-    const selfMonths = config.selfBasis === "months" ? months.length : 12;
     const result = settle(
       {
         totalIncome: sum(incomeOf),
         salary: sum((r) => r.salary),
         bonus: sum((r) => r.bonus),
         otherIncome: sum((r) => r.otherIncome),
-        personal: config.self * selfMonths,
+        personal: config.self * App.SELF_DEDUCTION_MONTHS,
         dependent: sum((r) => r.dependents) * config.dependent,
         insurance: sum(insuranceOf),
-        otherDeduction: sum((r) => otherDeductionOf(r, config)),
+        otherDeduction: sum((r) => r.otherDeduction),
         reduction: sum((r) => r.taxReduction),
         paid: sum((r) => r.taxPaid),
       },

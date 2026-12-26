@@ -18,7 +18,7 @@ Tra cứu ngày 26/12/2026. Phần lớn nội dung được đọc qua các tra
 
 **Biểu thuế từ 2026 (thu nhập tính thuế theo tháng):** đến 10 triệu 5%; trên 10 đến 30 triệu 10%; trên 30 đến 60 triệu 20%; trên 60 đến 100 triệu 30%; trên 100 triệu 35%. Quyết toán năm nhân các ngưỡng với 12.
 
-**Giảm trừ bản thân khi quyết toán:** Điều 48 Nghị định 253/2026 cho giảm trừ đủ 12 tháng khi quyết toán nếu trong năm chưa giảm trừ đủ. Phần mềm mặc định theo cách này.
+**Giảm trừ bản thân khi quyết toán:** Điều 48 Nghị định 253/2026 cho giảm trừ đủ 12 tháng khi quyết toán nếu trong năm chưa giảm trừ đủ. Phần mềm luôn tính theo cách này, không có lựa chọn khác.
 
 **Giảm trừ người phụ thuộc:** tính theo số tháng thực tế, bằng tổng số người phụ thuộc ghi trong bảng lương từng tháng.
 
@@ -33,8 +33,8 @@ Tra cứu ngày 26/12/2026. Phần lớn nội dung được đọc qua các tra
 | Thâm niên nghề (PC-QP) | Không cộng | Điểm a.2 |
 | Phụ cấp đặc thù quân sự | Không cộng | Điểm a.7, a.8 |
 | Phụ cấp kiêm nhiệm chức danh lãnh đạo | Không cộng | Điểm a.6 |
-| Phụ cấp trách nhiệm | Không cộng, **cần xác nhận** | Danh sách chỉ nêu rõ phụ cấp trách nhiệm của ngành cơ yếu. Cột "Mức chịu thuế" trong mẫu bảng lương không cộng khoản này |
-| 15% UBKTĐ | Không cộng, **cần xác nhận** | Không thấy nêu trong danh sách. Mẫu bảng lương không cộng khoản này |
+| Phụ cấp trách nhiệm | Không cộng | Người dùng xác nhận ngày 26/12/2026 là khoản không chịu thuế. Danh sách chỉ nêu rõ phụ cấp trách nhiệm của ngành cơ yếu. Cột "Mức chịu thuế" trong mẫu bảng lương không cộng khoản này |
+| 15% UBKTĐ | Không cộng | Người dùng xác nhận ngày 26/12/2026 là khoản không chịu thuế. Không thấy nêu trong danh sách. Mẫu bảng lương không cộng khoản này |
 
 Khoản 3 Điều 8 Nghị định 253/2026 cũng loại "trợ cấp, phụ cấp quốc phòng, an ninh; trợ cấp, phụ cấp đối với lực lượng vũ trang" khỏi thu nhập chịu thuế, nhưng nguồn đã đọc không liệt kê từng khoản. Chưa xác định được Thông tư liên tịch 212/2013 còn hiệu lực đầy đủ hay đã có văn bản thay thế.
 

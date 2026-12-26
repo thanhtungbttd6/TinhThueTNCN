@@ -32,9 +32,7 @@
     $("#annualNotice").hidden = imported === 12;
     $("#annualNoticeText").textContent =
       `Mới nhập ${imported}/12 tháng nên kết quả là tạm tính.` +
-      (config.selfBasis === "year"
-        ? " Giảm trừ bản thân đã tính đủ 12 tháng, vì vậy số thuế hiện thấp hơn thực tế."
-        : "");
+      " Giảm trừ bản thân đã tính đủ 12 tháng, vì vậy số thuế hiện thấp hơn thực tế.";
     renderTaxList();
   }
 

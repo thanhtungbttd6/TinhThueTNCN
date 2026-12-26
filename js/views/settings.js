@@ -4,7 +4,7 @@
 
   const { $, $$, icon, money, parseMoneyInput } = App;
   const BACKUP_APP = "THUE_TNCN";
-  const LEGACY_BACKUP_APP = "TNCN_QDND_OFFLINE"; // mã của bản sao lưu trước 2.0, giữ để còn khôi phục được
+  const BACKUP_APPS = [BACKUP_APP, "TNCN_QDND_OFFLINE"]; // các mã file sao lưu được chấp nhận khi khôi phục
   const MAX_BRACKETS = 12;
 
   /* ---------- Biểu thuế ---------- */
@@ -51,8 +51,7 @@
 
   /* ---------- Cấu hình ---------- */
   function fill(config) {
-    for (const key of ["self", "dependent", "otherDeduction"]) $(`#set-${key}`).value = money(config[key]);
-    $(`input[name=selfBasis][value=${config.selfBasis}]`).checked = true;
+    for (const key of ["self", "dependent"]) $(`#set-${key}`).value = money(config[key]);
     renderBrackets(config.brackets);
   }
 
@@ -65,8 +64,8 @@
     const brackets = readBrackets();
     const problem = bracketProblem(brackets);
     if (problem) return App.notify("warn", "Biểu thuế chưa hợp lệ", problem);
-    const config = { selfBasis: $("input[name=selfBasis]:checked").value, brackets };
-    for (const key of ["self", "dependent", "otherDeduction"]) config[key] = parseMoneyInput($(`#set-${key}`).value);
+    const config = { brackets };
+    for (const key of ["self", "dependent"]) config[key] = parseMoneyInput($(`#set-${key}`).value);
     if (!(await App.state.commit(() => App.state.setTaxConfig(config)))) return App.notifySaveFailed();
     App.toast(`Đã lưu cấu hình thuế năm ${App.state.year}.`);
   }
@@ -95,7 +94,7 @@
     let next = null;
     try {
       const content = JSON.parse(await file.text());
-      if ([BACKUP_APP, LEGACY_BACKUP_APP].includes(content.app)) next = App.sanitizeState(content.state);
+      if (BACKUP_APPS.includes(content.app)) next = App.sanitizeState(content.state);
     } catch (_) {
       // Không phải JSON: báo lỗi chung bên dưới.
     }

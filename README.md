@@ -31,12 +31,20 @@ Phần mềm đọc `.xlsx`, `.xls` (Excel 97-2003) và `.xls` dạng XML Spread
 
 Số lưu dạng chữ được đọc theo cách viết Việt Nam: `15.000` là mười lăm nghìn, `1.600.000,5` là một triệu sáu trăm nghìn phẩy năm. Ô không đọc được sẽ báo thiếu số liệu, không tự coi là 0.
 
+## Chạy thử với dữ liệu mẫu
+
+Thư mục `du-lieu-mau/` có dữ liệu giả của năm 2026, không phải người thật:
+
+1. Vào **Cấu hình**, bấm **Khôi phục từ file** và chọn `Du_lieu_mau_2026_11_thang.json`. Toàn bộ dữ liệu đang có trên máy sẽ được thay bằng dữ liệu mẫu, nên hãy sao lưu trước nếu còn cần.
+2. Vào **Nhập bảng lương**, chọn tháng 12, chọn file `Luong_thang_12_2026.xlsx` rồi xác nhận lưu.
+3. Mở **Quyết toán năm** để xem kết quả đủ 12 tháng. Thuế tháng 1 đến tháng 11 đã ghi là đã nộp, thuế tháng 12 thì chưa.
+
 ## Cách tính thuế
 
 - Thu nhập chịu thuế = lương, phụ cấp + thưởng + thu nhập khác.
 - Thu nhập tính thuế = thu nhập chịu thuế − giảm trừ bản thân − giảm trừ người phụ thuộc − BHXH, BHYT − giảm trừ khác.
 - Thuế tính lũy tiến từng phần. Quyết toán năm dùng ngưỡng tháng nhân 12.
-- Khi quyết toán, giảm trừ bản thân mặc định tính đủ 12 tháng. Có thể đổi sang số tháng có lương trong **Cấu hình**.
+- Khi quyết toán, giảm trừ bản thân luôn tính đủ 12 tháng. Người phụ thuộc tính theo từng tháng trong bảng lương.
 - Người chuyển từ CN sang SQ (hoặc ngược lại) trong năm được gộp thành một người nếu cùng họ tên và không trùng tháng.
 
 | | Năm 2025 | Từ năm 2026 |
@@ -50,7 +58,7 @@ Văn bản áp dụng, nguồn tra cứu và các điểm cần cơ quan tài ch
 ## Dữ liệu và bảo mật
 
 - Dữ liệu chỉ nằm trong trình duyệt của máy đang dùng (IndexedDB) và **chưa được mã hóa**. Xóa dữ liệu duyệt web có thể làm mất dữ liệu, nên hãy sao lưu thường xuyên.
-- File sao lưu và file Excel có thông tin cá nhân và tiền lương. Không đưa các file này lên GitHub.
+- File sao lưu và file Excel có thông tin cá nhân và tiền lương. Không đưa các file này lên GitHub. Riêng `du-lieu-mau/` là dữ liệu giả nên có trong repo.
 
 ## Dành cho người phát triển
 
@@ -59,6 +67,7 @@ Không có bước build và không có thư viện chạy kèm. Kiểm thử c�
 ```bash
 npm test            # kiểm thử phần tính thuế, đọc và ghi Excel
 npm run test:e2e    # chạy thử trên trình duyệt, cần có Playwright
+npm run sample      # tạo lại dữ liệu mẫu
 ```
 
 Quy ước mã nguồn nằm ở [CLAUDE.md](CLAUDE.md). Lịch sử thay đổi nằm ở [CHANGELOG.md](CHANGELOG.md).

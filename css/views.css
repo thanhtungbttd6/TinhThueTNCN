@@ -12,7 +12,6 @@
 .welcome-card h2{font-size:22px}
 .welcome-card .field select{min-height:50px;font-size:18px;font-weight:650}
 .secure{display:flex;align-items:center;gap:8px;color:var(--green-strong);font-size:14px}
-.notice .btn{margin-top:8px}
 
 .illustration{width:min(460px,100%);margin-top:26px}
 .i-back{fill:#fff;opacity:.22}
@@ -102,11 +101,7 @@ progress::-webkit-progress-value{background:var(--green-bright);border-radius:9p
 
 /* ---------- Cấu hình ---------- */
 #view-settings{max-width:900px}
-.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:18px 0 0;padding:0;border:0}
-.choices legend{margin-bottom:8px;font-size:14px;font-weight:550;color:var(--ink-2)}
-.choices label{display:flex;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
-.choices label:has(:checked){border-color:var(--green);background:var(--green-soft)}
-.choices small{display:block;color:var(--ink-2)}
+#view-settings .form-grid+.muted{margin-top:12px}
 .bracket{display:grid;grid-template-columns:64px minmax(0,260px) 120px 40px;align-items:center;gap:12px;margin-bottom:8px}
 .bracket.head{font-size:13px;color:var(--ink-2)}
 #bracketRows+.actions,.panel .muted+.actions{margin-top:16px}
