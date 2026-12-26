@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+Hướng dẫn cho Claude Code khi làm việc trong repo này. Trả lời người dùng bằng tiếng Việt.
+
+## Dự án
+
+Phần mềm tính thuế TNCN từ bảng lương, chạy offline bằng cách mở thẳng `index.html` qua `file://`. HTML, CSS và JavaScript thuần, không build, không thư viện chạy kèm.
+
+## Lệnh
+
+```bash
+npm test            # node --test, không cần cài gì
+npm run test:e2e    # Playwright, mở index.html qua file://
+```
+
+## Ràng buộc bắt buộc
+
+- **Phải chạy được qua `file://`.** Không dùng ES module (`type="module"`, `import`), `fetch`, web worker hay file SVG sprite bên ngoài, vì trình duyệt chặn các thứ này trên `file://`.
+- **CSP trong `index.html`** cấm script và style inline. Không viết thuộc tính `style="..."` hay `onclick="..."` trong HTML; dùng class, hoặc `el.style.x` trong JavaScript.
+- **Không gọi mạng.** Font và hình nằm trong `assets/`.
+- **Không đưa dữ liệu thật vào repo**: bảng lương, họ tên, file sao lưu. Dữ liệu thử phải là dữ liệu giả.
+- **Không ghi tên đơn vị** trong giao diện, mã nguồn hoặc tài liệu. Cột "Đơn vị" lấy từ bảng lương thì được giữ.
+
+## Cấu trúc
+
+Mỗi file JavaScript là một IIFE gắn vào đối tượng chung `window.TNCN` (tham số `App`). Thứ tự thẻ `<script>` trong `index.html` là thứ tự phụ thuộc; thêm file mới thì thêm thẻ vào đó.
+
+| Thư mục | Nội dung |
+|---|---|
+| `js/core/` | Hằng số và tham số thuế (`config`), tiện ích và đọc số (`utils`), lưu trữ (`storage`), trạng thái (`state`) |
+| `js/tax/` | Công thức thuế tháng và năm; hàm thuần, không đụng DOM |
+| `js/excel/` | Đọc `.xlsx`, `.xls`; nhận diện cột bảng lương; ghi và xuất `.xlsx` |
+| `js/ui/` | Icon, hộp thoại, âm thanh, bộ lọc đơn vị, bảng, thẻ tháng |
+| `js/views/` | Từng màn hình; `js/app.js` khởi động và điều hướng |
+| `css/` | `tokens` (màu, font), `base`, `layout`, `components`, `tables`, `views` |
+| `tests/` | `unit/` chạy bằng `node:test`; `e2e/` chạy bằng Playwright |
+
+## Quy ước
+
+- Mọi chuỗi từ file Excel hoặc người dùng phải qua `esc()` trước khi vào `innerHTML`. Trong bảng, ô là chuỗi sẽ được escape; ô chứa HTML phải bọc `{ html: "..." }`.
+- Số lưu dạng chữ phải đọc bằng `parseNumber()`, không dùng `Number()` trực tiếp. `Number("15.000")` ra 15.
+- Thiếu số liệu là `null`, không phải 0. Người thiếu số liệu không được tính thuế và không cộng vào dòng tổng.
+- Màu lấy từ biến trong `css/tokens.css`. Icon lấy từ `js/ui/icons.js`, gọi bằng `icon("ten")`.
+- Đổi công thức hoặc tham số thuế thì phải sửa test trong `tests/unit/tax.test.js` và `docs/CAN_CU_PHAP_LY.md`, kèm nguồn.
+- Đổi cấu trúc dữ liệu lưu thì sửa `sanitizeState()` để bản sao lưu cũ vẫn khôi phục được.
+- Giao diện gọi người dùng là "Đồng chí".
+
+## Trước khi đẩy code
+
+Chạy `npm test` và `npm run test:e2e`, xem ảnh chụp màn hình khi có sửa giao diện, cập nhật `CHANGELOG.md` và `VERSION.txt`.
