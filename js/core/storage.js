@@ -4,7 +4,7 @@
 
   const DB_NAME = "thue_tncn";
   const STORE = "app";
-  const FORMER_DB = "tncn_qdnd_local_v3"; // tên kho trước 2.0, chỉ dùng khi xóa toàn bộ
+  const FORMER_DB = "tncn_qdnd_local_v3"; // tên kho của các bản thử trước, chỉ dùng khi xóa toàn bộ
 
   let db = null;
 

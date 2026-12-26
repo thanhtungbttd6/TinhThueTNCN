@@ -1,0 +1,44 @@
+name: Bản Windows
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Tạo bộ cài
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bo-cai
+          path: dist/CaiDat-*.exe
+          retention-days: 7
+          if-no-files-found: error
+      # Phần dưới đóng gói lại với một khóa dùng một lần, vì khóa bí mật thật không bao giờ có ở đây.
+      - name: Tạo bộ cài thử bằng khóa dùng một lần
+        run: |
+          node tools/license/license-tool.js init --folder $env:RUNNER_TEMP/khoa-thu
+          npm run build
+      - name: Cài thử, kích hoạt bằng key và mở phần mềm
+        run: tools/ci/test-installer.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anh-man-hinh
+          path: anh
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,11 +1,65 @@
 {
   "name": "thue-tncn",
-  "version": "2.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Quản lý thuế TNCN từ bảng lương, chạy offline trên trình duyệt",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
     "test:e2e": "node tests/e2e/app.e2e.js",
-    "sample": "node tools/make-sample.js"
+    "sample": "node tools/make-sample.js",
+    "build": "electron-builder --win nsis --x64",
+    "app": "electron .",
+    "test:desktop": "node tests/e2e/desktop.e2e.js"
+  },
+  "main": "desktop/main.js",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Thuế TNCN",
+  "build": {
+    "appId": "vn.thuetncn.app",
+    "productName": "ThueTNCN",
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "css/**",
+      "js/**",
+      "assets/**",
+      "desktop/**",
+      "!node_modules/**"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "icon": "assets/app.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "artifactName": "CaiDat-ThueTNCN-${version}.${ext}",
+      "uninstallDisplayName": "Quản lý Thuế TNCN",
+      "shortcutName": "Thuế TNCN",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "vi_VN"
+      ],
+      "language": "1066",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

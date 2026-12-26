@@ -1,0 +1,11 @@
+body{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--brand)}
+.activation{display:flex;flex-direction:column;gap:12px;width:min(720px,100%);padding:32px;border-radius:24px;background:var(--surface);box-shadow:0 30px 70px #04402f59}
+.activation header{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.activation h1{font-size:26px}
+.activation header p{color:var(--ink-2)}
+.activation>label{margin-top:6px;font-weight:600}
+.row{display:flex;gap:10px}
+.row input[type=text]{flex:1;font-weight:600}
+.foot{justify-content:space-between}
+textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);font:inherit;resize:none}
+.error{min-height:46px;color:var(--coral)}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Kích hoạt - Quản lý Thuế TNCN</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="activation.css">
+<script defer src="activation.js"></script>
+</head>
+<body>
+<main class="activation">
+  <header><img src="../assets/logo.svg" alt="" width="60" height="60">
+    <div><h1>Kích hoạt phần mềm</h1><p>Mỗi license key chỉ dùng cho một máy, không cần mạng.</p></div></header>
+  <label for="uuid">1. Gửi UUID của máy này cho người cung cấp phần mềm</label>
+  <div class="row"><input id="uuid" type="text" readonly><button type="button" class="btn ghost" id="copy">Sao chép</button></div>
+  <label for="key">2. Dán license key nhận được, hoặc chọn file license.key</label>
+  <textarea id="key" rows="4" spellcheck="false" placeholder="XXXXXX-XXXXXX-XXXXXX-…"></textarea>
+  <p class="error" id="error" role="alert"></p>
+  <div class="row foot"><label class="btn ghost file"><input type="file" id="file" accept=".key,.txt">Chọn file key</label>
+    <button type="button" class="btn primary" id="activate" disabled>Kích hoạt</button></div>
+</main>
+</body>
+</html>

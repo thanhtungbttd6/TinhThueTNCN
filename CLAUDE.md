@@ -12,6 +12,8 @@ Phần mềm tính thuế TNCN từ bảng lương, chạy offline bằng cách 
 npm test            # node --test, không cần cài gì
 npm run test:e2e    # Playwright, mở index.html qua file://
 npm run sample      # tạo lại du-lieu-mau/ từ tools/make-sample.js
+npm run test:desktop  # màn hình kích hoạt và trang cấp key, cần npm ci
+npm run build       # bộ cài .exe cho Windows, cần npm ci
 ```
 
 ## Ràng buộc bắt buộc
@@ -34,8 +36,16 @@ Mỗi file JavaScript là một IIFE gắn vào đối tượng chung `window.TN
 | `js/ui/` | Icon, hộp thoại, âm thanh, bộ lọc đơn vị, bảng, thẻ tháng |
 | `js/views/` | Từng màn hình; `js/app.js` khởi động và điều hướng |
 | `css/` | `tokens` (màu, font), `base`, `layout`, `components`, `tables`, `views` |
+| `desktop/` | Vỏ Electron của bản `.exe`: cửa sổ, UUID của máy, kiểm tra license key, màn hình kích hoạt |
+| `tools/license/` | Công cụ tạo khóa và trang cấp key cho người cung cấp phần mềm |
 | `tools/`, `du-lieu-mau/` | Script tạo dữ liệu mẫu và kết quả của nó; toàn bộ là dữ liệu giả |
 | `tests/` | `unit/` chạy bằng `node:test`; `e2e/` chạy bằng Playwright |
+
+## License key
+
+- Chỉ bản đóng gói hỏi key. Key là chữ ký Ed25519 trên UUID của máy; ứng dụng chỉ chứa khóa công khai (`desktop/public-key.js`).
+- Khóa bí mật và trang `Cap_license.html` nằm ngoài repo. Không bao giờ đưa vào Git, bộ cài hay nhật ký.
+- Không đổi `desktop/public-key.js` hoặc nội dung được ký trong `desktop/license-key.js`: các key đã cấp sẽ hỏng.
 
 ## Quy ước
 
@@ -49,4 +59,4 @@ Mỗi file JavaScript là một IIFE gắn vào đối tượng chung `window.TN
 
 ## Trước khi đẩy code
 
-Chạy `npm test` và `npm run test:e2e`, xem ảnh chụp màn hình khi có sửa giao diện, cập nhật `CHANGELOG.md` và `VERSION.txt`.
+Chạy `npm test` và `npm run test:e2e` (thêm `npm run test:desktop` khi sửa `desktop/` hoặc `tools/license/`), xem ảnh chụp màn hình khi có sửa giao diện, cập nhật `CHANGELOG.md` và `VERSION.txt`.

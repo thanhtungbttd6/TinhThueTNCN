@@ -8,6 +8,24 @@ Phần mềm tính thuế thu nhập cá nhân từ bảng lương hằng tháng
 2. Mở `index.html` bằng Google Chrome hoặc Microsoft Edge bản mới. Trên Windows có thể chạy `Mo_ung_dung.bat`.
 3. Muốn có biểu tượng trên màn hình nền, chạy `Tao_bieu_tuong_ung_dung.bat` một lần. Nếu chuyển thư mục sang nơi khác thì chạy lại.
 
+Hoặc dùng bản cài `.exe` cho Windows 10, 11 (64-bit), xem phần dưới. Dữ liệu của bản cài và của trình duyệt nằm riêng; muốn chuyển qua lại thì dùng **Tải bản sao lưu** và **Khôi phục từ file**.
+
+## Bản cài Windows và license key
+
+Bản cài chạy trong cửa sổ riêng và chỉ mở được khi có license key của đúng máy đó. Mở `index.html` từ mã nguồn thì không hỏi key.
+
+**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.0.0.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
+
+**Cấp key:**
+
+1. Khách mở phần mềm lần đầu, bấm **Sao chép** rồi gửi UUID.
+2. Người cấp mở `Cap_license.html` bằng Chrome hoặc Edge, dán UUID, bấm **Tạo key**.
+3. Gửi khách dòng key hoặc file `license.key`. Khách dán vào rồi bấm **Kích hoạt**.
+
+`Cap_license.html` và `khoa-bi-mat.txt` chứa khóa bí mật, nằm ngoài repo. Không gửi cho ai, không đưa lên GitHub và cất thêm một bản ở nơi khác. Mất khóa thì không cấp thêm được key cho các bản đã gửi.
+
+Không chạy `license-tool.js init` với thư mục khóa khác: lệnh này đổi khóa công khai trong `desktop/public-key.js`, làm các key đã cấp không dùng được cho bộ cài tạo sau đó.
+
 ## Quy trình sử dụng
 
 1. Chọn năm quyết toán ở màn hình chào. Mỗi năm là một bộ dữ liệu riêng.
@@ -63,12 +81,15 @@ Văn bản áp dụng, nguồn tra cứu và các điểm cần cơ quan tài ch
 
 ## Dành cho người phát triển
 
-Không có bước build và không có thư viện chạy kèm. Kiểm thử cần Node.js 20 trở lên:
+Không có bước build và không có thư viện chạy kèm. Mỗi lần đẩy mã, GitHub Actions tạo bộ cài và cài thử trên Windows. Kiểm thử cần Node.js 20 trở lên:
 
 ```bash
 npm test            # kiểm thử phần tính thuế, đọc và ghi Excel
 npm run test:e2e    # chạy thử trên trình duyệt, cần có Playwright
 npm run sample      # tạo lại dữ liệu mẫu
+npm ci              # cài Electron, chỉ cần khi đóng gói hoặc chạy hai lệnh dưới
+npm run test:desktop  # thử màn hình kích hoạt và trang cấp key
+npm run build       # tạo bộ cài .exe
 ```
 
 Quy ước mã nguồn nằm ở [CLAUDE.md](CLAUDE.md). Lịch sử thay đổi nằm ở [CHANGELOG.md](CHANGELOG.md).
