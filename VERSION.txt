@@ -1,3 +1,2 @@
-QL Thuế TNCN e5
-Phiên bản: 1.0.0 r9
-Nâng cấp: Hiện số âm ở Thu nhập tính thuế, các cột sau để "_"; thẻ tháng hiển thị đầy đủ số tiền.
+Quản lý Thuế TNCN
+Phiên bản: 2.0.0

@@ -1,0 +1,7 @@
+node_modules/
+tests/e2e/output/
+
+# Bảng lương và bản sao lưu có thông tin cá nhân, không đưa vào repo
+*.xls
+*.xlsx
+Sao_luu_*.json

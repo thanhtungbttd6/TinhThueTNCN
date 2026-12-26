@@ -1,4 +1,4 @@
-﻿# Tạo lối tắt "Thuế TNCN e5" có biểu tượng logo trên màn hình nền.
+﻿# Tạo lối tắt "Thuế TNCN" có biểu tượng logo trên màn hình nền.
 # Lối tắt mở phần mềm trong cửa sổ riêng (không thanh địa chỉ, không tab) bằng Chrome hoặc Edge,
 # dữ liệu vẫn nằm trong cùng trình duyệt như khi mở bằng index.html.
 # Nếu di chuyển thư mục phần mềm sang nơi khác, hãy chạy lại file này.
@@ -30,7 +30,7 @@ $uri = ([System.Uri]$index).AbsoluteUri
 
 # Windows khong luu duoc truc tiep lối tắt có tên tiếng Việt qua WScript.Shell:
 # tao bang ten khong dau trong thu muc tam, sau do sao chep sang ten tieng Viet.
-$tmp = Join-Path $env:TEMP 'Thue_TNCN_e5_tmp.lnk'
+$tmp = Join-Path $env:TEMP 'Thue_TNCN_tmp.lnk'
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut($tmp)
 if ($browser) {
@@ -41,10 +41,10 @@ if ($browser) {
 }
 $lnk.WorkingDirectory = $rootShort
 $lnk.IconLocation = "$iconShort,0"
-$lnk.Description = 'Quan ly Thue TNCN e5'
+$lnk.Description = 'Quan ly Thue TNCN'
 $lnk.Save()
 
-$name = 'Thu' + [char]0x1EBF + ' TNCN e5.lnk'   # "Thuế TNCN e5.lnk"
+$name = 'Thu' + [char]0x1EBF + ' TNCN.lnk'   # "Thuế TNCN.lnk"
 $desktop = [Environment]::GetFolderPath('Desktop')
 foreach ($dir in @($desktop, $root)) {
   Copy-Item -LiteralPath $tmp -Destination (Join-Path $dir $name) -Force
