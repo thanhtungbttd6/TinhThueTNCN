@@ -30,11 +30,13 @@ $title = Open-App '1-chua-co-key'
 if ($title -notlike 'Kích hoạt*') { throw "Chưa kích hoạt mà mở được: $title" }
 
 node tools/license/license-tool.js issue 11111111-2222-3333-4444-555555555555 "$data/license.key" --folder $keys | Out-Null
+if ($LASTEXITCODE) { throw 'Không tạo được key thử' }
 $title = Open-App '2-key-may-khac'
 if ($title -notlike 'Kích hoạt*') { throw "Key của máy khác mà mở được: $title" }
 
 $uuid = (Get-CimInstance Win32_ComputerSystemProduct).UUID
 node tools/license/license-tool.js issue $uuid "$data/license.key" --folder $keys | Out-Null
+if ($LASTEXITCODE) { throw 'Không tạo được key đúng' }
 $title = Open-App '3-da-kich-hoat'
 if ($title -ne 'Quản lý Thuế TNCN') { throw "Key đúng mà không mở được: $title" }
 'Đạt: chưa có key và key máy khác đều bị chặn, key đúng thì mở được.'
