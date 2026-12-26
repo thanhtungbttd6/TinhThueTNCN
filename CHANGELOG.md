@@ -1,5 +1,10 @@
 # Lịch sử thay đổi
 
+## 2.2.0 (26/12/2026)
+
+- Thanh kéo ngang của các danh sách nằm phía trên bảng, chỉ hiện khi bảng rộng hơn khung.
+- Cột "Đã nộp" luôn bằng 0, số thuế cần nộp hiện ở "Còn phải nộp". Bỏ ô nhập tiền thuế đã nộp và phần báo nộp thừa.
+
 ## 2.1.0 (26/12/2026)
 
 - Quyết toán năm luôn giảm trừ bản thân đủ 12 tháng. Bỏ lựa chọn tính theo số tháng có lương.

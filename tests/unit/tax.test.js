@@ -16,7 +16,6 @@ const person = (values) => ({
   dependents: 0,
   otherDeduction: null,
   taxReduction: 0,
-  taxPaid: 0,
   ...values,
 });
 const yearOf = (months, values) =>
@@ -74,18 +73,22 @@ test("quyết toán: đủ 12 tháng lương đều thì bằng 12 lần thuế 
   assert.equal(r.actual, 1330000 * 12);
 });
 
-test("quyết toán: đã nộp trong năm nhưng không phải nộp thì hiện số nộp thừa", () => {
-  const r = tax.annual(yearOf([1, 2], { salary: 20e6, taxPaid: 225000 }), config2026);
-  assert.equal(r.negative, true);
-  assert.equal(r.remaining, -450000);
+test("đã nộp luôn bằng 0, còn phải nộp bằng số thuế thực tế", () => {
+  const month = tax.monthly(person({ salary: 40e6, dependents: 1, taxPaid: 500000 }), config2026);
+  assert.equal(month.paid, 0);
+  assert.equal(month.remaining, 1330000);
+  const negative = tax.annual(yearOf([1, 2], { salary: 20e6, taxPaid: 225000 }), config2026);
+  assert.equal(negative.negative, true);
+  assert.equal(negative.paid, 0);
+  assert.equal(negative.remaining, null);
 });
 
-test("quyết toán: phải nộp thêm từ 50.000 đồng trở xuống được đánh dấu miễn", () => {
-  const months = Array.from({ length: 12 }, (_, i) => i + 1);
-  const waived = (taxPaid) => tax.annual(yearOf(months, { salary: 16.5e6, taxPaid }), config2026).waived;
-  assert.equal(waived(46000), true); // còn 48.000
-  assert.equal(waived(45000), false); // còn 60.000
-  assert.equal(waived(50000), false); // không còn phải nộp
+test("quyết toán: còn phải nộp từ 50.000 đồng trở xuống được đánh dấu miễn", () => {
+  const settle = (salary) => tax.annual(yearOf([1], { salary }), config2026); // giảm trừ cả năm 186 triệu
+  assert.equal(settle(187e6).remaining, 50000);
+  assert.equal(settle(187e6).waived, true);
+  assert.equal(settle(187.02e6).waived, false);
+  assert.equal(settle(186e6).waived, false);
 });
 
 test("đổi thành phần giữa năm: gộp thành một người khi không trùng tháng", () => {

@@ -5,6 +5,9 @@
   const { isNil } = App;
   const num = (value) => Number(value) || 0;
 
+  /* Cột "Đã nộp" luôn bằng 0: phần mềm không theo dõi việc nộp, toàn bộ số thuế hiện ở "Còn phải nộp". */
+  const PAID = 0;
+
   const insuranceOf = (p) => (isNil(p.bhxh) || isNil(p.bhyt) ? null : p.bhxh + p.bhyt);
   const incomeOf = (p) => (isNil(p.salary) || isNil(p.bonus) ? null : p.salary + p.bonus + num(p.otherIncome));
 
@@ -41,7 +44,7 @@
   function settle(parts, brackets, factor) {
     const deductions = parts.personal + parts.dependent + parts.insurance + parts.otherDeduction;
     const taxable = App.round2(parts.totalIncome - deductions);
-    const result = { ...parts, complete: true, deductions, taxable };
+    const result = { ...parts, complete: true, deductions, taxable, paid: PAID };
     if (taxable < 0) {
       return {
         ...result,
@@ -50,15 +53,13 @@
         taxTotal: null,
         reduction: null,
         actual: null,
-        // Đã khấu trừ trong năm mà cuối cùng không phải nộp thì số đó là tiền nộp thừa.
-        paid: parts.paid || null,
-        remaining: parts.paid ? -parts.paid : null,
+        remaining: null,
       };
     }
     const { tax, rate } = progressive(taxable, brackets, factor);
     const reduction = Math.min(tax, parts.reduction);
     const actual = tax - reduction;
-    return { ...result, rate, taxTotal: tax, reduction, actual, remaining: actual - parts.paid };
+    return { ...result, rate, taxTotal: tax, reduction, actual, remaining: actual - PAID };
   }
 
   function monthly(p, config) {
@@ -75,7 +76,6 @@
         insurance: insuranceOf(p),
         otherDeduction: num(p.otherDeduction),
         reduction: num(p.taxReduction),
-        paid: num(p.taxPaid),
       },
       config.brackets,
       1,
@@ -102,7 +102,6 @@
         insurance: sum(insuranceOf),
         otherDeduction: sum((r) => r.otherDeduction),
         reduction: sum((r) => r.taxReduction),
-        paid: sum((r) => r.taxPaid),
       },
       config.brackets,
       12,

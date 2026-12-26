@@ -3,7 +3,7 @@
 (function (App) {
   "use strict";
 
-  App.VERSION = "2.1.0";
+  App.VERSION = "2.2.0";
   App.APP_NAME = "Quản lý Thuế TNCN";
 
   App.MONTHS = Array.from({ length: 12 }, (_, i) => `Tháng ${String(i + 1).padStart(2, "0")}`);

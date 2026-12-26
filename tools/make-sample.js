@@ -161,15 +161,12 @@ function payrollSheet(roster, type, month) {
 }
 
 /* ---------- Dữ liệu 11 tháng ---------- */
-function monthBatch(roster, month, config) {
+function monthBatch(roster, month) {
   const people = (type) =>
-    App.excel.parsePeople(payrollGrid(roster, type, month), type).people.map((person) => {
-      // Thuế đã nộp bằng số thuế đơn vị khấu trừ trong tháng đó.
-      const withTax = { ...person, taxPaid: App.tax.monthly(person, config).actual || 0 };
-      // Một người có thêm thu nhập khác chưa khấu trừ thuế, để xem phần phải nộp thêm khi quyết toán.
-      if (person.name === roster[4].name && month === 10) withTax.otherIncome = 8000000;
-      return withTax;
-    });
+    App.excel
+      .parsePeople(payrollGrid(roster, type, month), type)
+      // Một người có thêm thu nhập khác trong tháng 10.
+      .people.map((p) => (p.name === roster[4].name && month === 10 ? { ...p, otherIncome: 8000000 } : p));
   return {
     month,
     fileName: `Luong_thang_${App.pad2(month)}_${YEAR}.xlsx`,
@@ -183,7 +180,7 @@ async function main() {
   const roster = makeRoster();
   const config = App.defaultTaxConfig(YEAR);
   const months = {};
-  for (let month = 1; month <= 11; month++) months[month] = monthBatch(roster, month, config);
+  for (let month = 1; month <= 11; month++) months[month] = monthBatch(roster, month);
   const state = { year: YEAR, taxConfigs: { [YEAR]: config }, dataByYear: { [YEAR]: months } };
   const backup = { app: "THUE_TNCN", version: 4, exportedAt: `${YEAR}-11-25T02:00:00.000Z`, state };
 

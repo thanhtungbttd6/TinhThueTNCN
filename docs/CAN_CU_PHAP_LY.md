@@ -24,6 +24,8 @@ Tra cứu ngày 26/12/2026. Phần lớn nội dung được đọc qua các tra
 
 **Số thuế nhỏ:** phần mềm chỉ ghi chú "được miễn", không đổi con số, để cột 18 vẫn bằng cột 16 trừ cột 17.
 
+**Đã nộp (cột 17):** luôn bằng 0 theo yêu cầu của người dùng, nên cột 18 bằng cột 16. Nếu đơn vị đã khấu trừ hằng tháng thì phải tự trừ số đó khi quyết toán.
+
 **Khoản cộng vào thu nhập chịu thuế:** khoản 2 Điều 2 Thông tư liên tịch 212/2013 coi mọi phụ cấp là thu nhập chịu thuế, trừ các khoản được liệt kê. Đối chiếu với các cột trong bảng lương:
 
 | Cột | Cách xử lý | Lý do |

@@ -37,7 +37,6 @@
       dependents: numberOrNull(source.dependents),
       otherDeduction: isNil(source.otherDeduction) ? null : amount(source.otherDeduction),
       taxReduction: amount(source.taxReduction),
-      taxPaid: amount(source.taxPaid),
       edited: !!source.edited,
     };
   }

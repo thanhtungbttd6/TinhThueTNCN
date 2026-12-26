@@ -37,7 +37,7 @@ Thư mục `du-lieu-mau/` có dữ liệu giả của năm 2026, không phải n
 
 1. Vào **Cấu hình**, bấm **Khôi phục từ file** và chọn `Du_lieu_mau_2026_11_thang.json`. Toàn bộ dữ liệu đang có trên máy sẽ được thay bằng dữ liệu mẫu, nên hãy sao lưu trước nếu còn cần.
 2. Vào **Nhập bảng lương**, chọn tháng 12, chọn file `Luong_thang_12_2026.xlsx` rồi xác nhận lưu.
-3. Mở **Quyết toán năm** để xem kết quả đủ 12 tháng. Thuế tháng 1 đến tháng 11 đã ghi là đã nộp, thuế tháng 12 thì chưa.
+3. Mở **Quyết toán năm** để xem kết quả đủ 12 tháng.
 
 ## Cách tính thuế
 
@@ -45,6 +45,7 @@ Thư mục `du-lieu-mau/` có dữ liệu giả của năm 2026, không phải n
 - Thu nhập tính thuế = thu nhập chịu thuế − giảm trừ bản thân − giảm trừ người phụ thuộc − BHXH, BHYT − giảm trừ khác.
 - Thuế tính lũy tiến từng phần. Quyết toán năm dùng ngưỡng tháng nhân 12.
 - Khi quyết toán, giảm trừ bản thân luôn tính đủ 12 tháng. Người phụ thuộc tính theo từng tháng trong bảng lương.
+- Cột "Đã nộp" luôn bằng 0. Toàn bộ số thuế cần nộp hiện ở cột "Còn phải nộp".
 - Người chuyển từ CN sang SQ (hoặc ngược lại) trong năm được gộp thành một người nếu cùng họ tên và không trùng tháng.
 
 | | Năm 2025 | Từ năm 2026 |

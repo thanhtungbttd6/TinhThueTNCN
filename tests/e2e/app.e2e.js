@@ -77,7 +77,7 @@ const makePayroll = (page, extra) =>
 
 async function main() {
   fs.mkdirSync(OUTPUT, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
@@ -171,6 +171,20 @@ async function main() {
     await shot("06-du-18-cot");
     const overflow = await page.$eval("#monthlyTable .table-wrap", (el) => el.scrollWidth - el.clientWidth);
     console.log(`  bảng 18 cột vượt khung ${overflow}px ở 1440px`);
+    const { bar, wrap, scrolled } = await page.evaluate(async () => {
+      const barEl = document.querySelector("#monthlyTable .top-scroll");
+      const wrapEl = document.querySelector("#monthlyTable .table-wrap");
+      barEl.scrollLeft = 9999;
+      await new Promise((done) => setTimeout(done, 100));
+      return {
+        bar: barEl.getBoundingClientRect().bottom,
+        wrap: wrapEl.getBoundingClientRect().top,
+        scrolled: wrapEl.scrollLeft,
+      };
+    });
+    assert.ok(bar <= wrap + 1, "thanh kéo phải nằm trên bảng");
+    assert.equal(scrolled, overflow, "kéo thanh phía trên phải cuộn hết bảng");
+    await shot("06-keo-ngang");
   });
 
   await step("lọc theo thành phần, đơn vị, họ tên", async () => {
@@ -272,7 +286,25 @@ async function main() {
     await expectText("#statMonths", /^12\/12$/);
     await go("annual");
     assert.ok(await page.isHidden("#annualNotice"));
+    const paid = await page.$$eval("#annualTable tr > td:nth-last-child(2)", (cells) => cells.map((c) => c.textContent));
+    assert.ok(paid.length > 60 && paid.every((text) => text === "0"), "cột Đã nộp phải bằng 0");
     await shot("11-mau-quyet-toan");
+    await page.setViewportSize({ width: 800, height: 800 });
+    for (const [view, table] of [
+      ["annual", "#annualTable"],
+      ["people", "#peopleTable"],
+      ["import", "#importTable"],
+    ]) {
+      await go(view);
+      if (view === "import") await page.click('#importMonths [data-month="12"]');
+      await page.waitForSelector(`${table} table`);
+      await page.waitForTimeout(100);
+      const over = await page.$eval(`${table} .table-wrap`, (el) => el.scrollWidth - el.clientWidth);
+      assert.equal(await page.isVisible(`${table} .top-scroll`), over > 1);
+      await noSideScroll();
+      await shot(`12-hep-${view}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
   });
 
   assert.deepEqual(problems, [], "có lỗi trong console");

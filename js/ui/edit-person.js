@@ -11,7 +11,6 @@
     { id: "insurance", label: "BHXH, BHYT", required: true },
     { id: "otherDeduction", label: "Giảm trừ khác" },
     { id: "taxReduction", label: "Giảm thuế" },
-    { id: "taxPaid", label: "Tiền thuế đã nộp" },
   ];
   const input = (id) => $(`#edit-${id}`);
 

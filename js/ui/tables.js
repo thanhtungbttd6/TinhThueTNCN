@@ -81,7 +81,6 @@
       : `Thiếu: ${r.missing.join("; ")}`;
   const remainingCell = (r) => {
     if (isNil(r.remaining)) return none;
-    if (r.remaining < 0) return { html: `<span class="overpaid" title="Đã nộp thừa">${money(r.remaining)}</span>` };
     if (r.waived) {
       return {
         html: `${money(r.remaining)}<small class="waived" title="Từ 50.000 đồng trở xuống">được miễn</small>`,
@@ -97,7 +96,7 @@
     ["Thu nhập tính thuế", "num", (r) => signed(r.taxable), "taxable"],
     ["Thuế suất", "ctr", rateCell, null],
     ["Thuế phải nộp", "num strong", (r) => result(r.actual), "actual"],
-    ["Đã nộp", "num", (r) => (r.paid ? money(r.paid) : none), "paid"],
+    ["Đã nộp", "num", (r) => money(r.paid), "paid"],
     ["Còn phải nộp", "num strong", remainingCell, "remaining"],
   ];
   const FULL = [
@@ -115,7 +114,7 @@
     ["Tổng số", "num strong g3", (r) => result(r.taxTotal), "taxTotal"],
     ["Giảm thuế", "num g3", (r) => (r.reduction ? money(r.reduction) : none), "reduction"],
     ["Thực tế nộp", "num g3", (r) => result(r.actual), "actual"],
-    ["Đã nộp", "num", (r) => (r.paid ? money(r.paid) : none), "paid"],
+    ["Đã nộp", "num", (r) => money(r.paid), "paid"],
     ["Còn phải nộp", "num strong", remainingCell, "remaining"],
   ];
 
@@ -178,7 +177,7 @@
         card("Tiền thuế", [
           line("Thuế tính theo biểu", result(r.taxTotal)),
           line("Giảm thuế", r.reduction ? money(r.reduction) : none),
-          line("Đã nộp", r.paid ? money(r.paid) : none),
+          line("Đã nộp", money(r.paid)),
           line("Còn phải nộp", remainingCell(r), "sum"),
         ])
       : `<p class="missing">${missingText(r)}. Bổ sung số liệu để tính thuế.</p>`;
@@ -188,6 +187,7 @@
   /* Vẽ bảng thuế vào host và gắn thao tác mở chi tiết từng dòng. detailFooter(item) trả về HTML thêm. */
   function renderTaxTable(host, items, { full, detailFooter = () => "" }) {
     host.innerHTML = taxTable(items, full);
+    App.addTopScroll(host);
     if (full) return;
     host.querySelector("tbody").onclick = (e) => {
       const row = e.target.closest("tr[data-row]");

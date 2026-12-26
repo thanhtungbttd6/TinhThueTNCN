@@ -80,6 +80,7 @@
     $("#importTable").innerHTML = shown.length
       ? App.payrollTable(shown)
       : '<p class="empty">Không có Đồng chí nào khớp bộ lọc.</p>';
+    App.addTopScroll($("#importTable"));
   }
 
   function render() {

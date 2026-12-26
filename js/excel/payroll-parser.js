@@ -164,7 +164,6 @@
         dependents: dependents === null ? null : Math.max(0, Math.floor(dependents)),
         otherDeduction: null,
         taxReduction: 0,
-        taxPaid: 0,
       });
     }
 

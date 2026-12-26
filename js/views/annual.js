@@ -61,6 +61,7 @@
     const people = shownPeople();
     $("#peopleCount").textContent = `${people.length} Đồng chí`;
     $("#peopleTable").innerHTML = people.length ? App.peopleTable(people) : EMPTY;
+    App.addTopScroll($("#peopleTable"));
   }
 
   function exportPeople() {

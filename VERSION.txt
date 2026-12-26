@@ -1,2 +1,2 @@
 Quản lý Thuế TNCN
-Phiên bản: 2.1.0
+Phiên bản: 2.2.0
