@@ -73,6 +73,15 @@ test("quyết toán: đủ 12 tháng lương đều thì bằng 12 lần thuế 
   assert.equal(r.actual, 1330000 * 12);
 });
 
+test("quyết toán: tháng dư giảm trừ bù cho tháng có thưởng nên thấp hơn tổng thuế tháng", () => {
+  const months = { 1: { SQ: [person({ salary: 25.5e6 })], CN: [] } };
+  for (let m = 2; m <= 12; m++) months[m] = { SQ: [person({ salary: 15e6 })], CN: [] };
+  const [p] = App.peopleOfYear(months);
+  const monthlyTotal = p.records.reduce((sum, r) => sum + (tax.monthly(r, config2026).actual || 0), 0);
+  assert.equal(monthlyTotal, 500000);
+  assert.equal(tax.annual(p, config2026).actual, 225000); // (190,5 − 186) triệu × 5%
+});
+
 test("đã nộp luôn bằng 0, còn phải nộp bằng số thuế thực tế", () => {
   const month = tax.monthly(person({ salary: 40e6, dependents: 1, taxPaid: 500000 }), config2026);
   assert.equal(month.paid, 0);

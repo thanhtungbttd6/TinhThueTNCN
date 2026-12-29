@@ -64,6 +64,7 @@ async function start() {
   webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (_, done) =>
     done({ cancel: true }),
   );
+  session.defaultSession.setSpellCheckerEnabled(false); // nếu bật, Chromium tự tải từ điển về
   session.defaultSession.setPermissionRequestHandler((_, permission, done) => done(false));
 
   createWindow();

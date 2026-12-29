@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## 1.0.1 (29/12/2026)
+
+- Thẻ tháng ở "Nhập bảng lương" và "Thuế theo tháng" ghi rõ từng con số là gì, kèm dòng chú thích bên dưới.
+- Bổ sung căn cứ giảm trừ bản thân khi quyết toán năm và lý do thuế cả năm khác tổng thuế 12 tháng.
+- Bản cài không còn thử tải từ điển kiểm tra chính tả khi máy có mạng.
+
 ## 1.0.0 (26/12/2026)
 
 Bản phát hành chính thức đầu tiên. Các số phiên bản dùng trước đó là bản thử, chi tiết nằm trong lịch sử git.

@@ -74,6 +74,7 @@ progress::-webkit-progress-value{background:var(--green-bright);border-radius:9p
 .down{color:var(--coral)}
 @media (max-width:1240px){.progress-months{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (max-width:1240px){.months{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:900px){.months{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.months{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- Nhập bảng lương ---------- */

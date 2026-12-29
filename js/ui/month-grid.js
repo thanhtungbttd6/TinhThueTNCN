@@ -25,7 +25,7 @@
         ({ type, arrived, left }) =>
           `${type}${arrived ? ` <i class="up">+${arrived}</i>` : ""}${left ? ` <i class="down">−${left}</i>` : ""}`,
       );
-    return `<span class="change" title="So với tháng trước">${parts.join(" · ") || "Không đổi"}</span>`;
+    return `<span class="change">So với tháng trước: ${parts.join(" · ") || "Không đổi"}</span>`;
   }
 
   /* mode: "import" hiển thị tổng thu nhập chịu thuế, "tax" hiển thị tổng thuế. */
@@ -46,8 +46,8 @@
           ? tax.totals(people.map((p) => tax.monthly(p, config))).actual
           : people.reduce((sum, p) => sum + (tax.incomeOf(p) || 0), 0);
       return `<button type="button" class="month done" data-month="${key}" ${pressed}><span class="month-no">${pad2(key)}</span>
-        <span class="month-body"><b>${batch.SQ.length} SQ · ${batch.CN.length} CN</b>
-        <strong title="${mode === "tax" ? "Tổng thuế phải nộp" : "Tổng thu nhập chịu thuế"}">${money(value)} đ</strong>
+        <span class="month-body"><b title="Số người trong bảng lương: sĩ quan và quân nhân chuyên nghiệp">${batch.SQ.length} SQ · ${batch.CN.length} CN</b>
+        <small>${mode === "tax" ? "Tổng thuế phải nộp" : "Thu nhập chịu thuế"}</small><strong>${money(value)} đ</strong>
         ${changeHtml(months[i], batch)}</span>${icon("success", "month-ok")}</button>`;
     }).join("");
   };

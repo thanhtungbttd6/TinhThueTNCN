@@ -14,7 +14,7 @@ Hoặc dùng bản cài `.exe` cho Windows 10, 11 (64-bit), xem phần dưới. 
 
 Bản cài chạy trong cửa sổ riêng và chỉ mở được khi có license key của đúng máy đó. Mở `index.html` từ mã nguồn thì không hỏi key.
 
-**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.0.0.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
+**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.0.1.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
 
 **Cấp key:**
 
