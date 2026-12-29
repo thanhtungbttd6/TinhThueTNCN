@@ -1,0 +1,18 @@
+node_modules/
+dist/
+tests/e2e/output/
+
+# Bảng lương và bản sao lưu có thông tin cá nhân, không đưa vào repo
+*.xls
+*.xlsx
+Sao_luu_*.json
+
+# Dữ liệu mẫu là dữ liệu giả, do tools/make-sample.js tạo ra
+!du-lieu-mau/*.xlsx
+!du-lieu-mau/Bang_luong_2026/*.xlsx
+
+# License: khóa bí mật, trang cấp key và key đã cấp không bao giờ đưa lên GitHub
+khoa-bi-mat*
+Cap_license*.html
+so-cap-license*.csv
+*.key

@@ -1,0 +1,34 @@
+/* Khung ứng dụng: thanh bên, thanh tiêu đề, vùng nội dung. */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.app.rail{grid-template-columns:72px minmax(0,1fr)}
+
+.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px;padding:16px 12px;background:var(--surface);border-right:1px solid var(--line);overflow-y:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:0 4px;white-space:nowrap}
+.brand b{display:block;font:800 17px/1.2 var(--title-font)}
+.brand small{color:var(--ink-3)}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav.bottom{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.nav button{display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;border-radius:12px;background:none;color:var(--ink-2);font-weight:550;text-align:left;white-space:nowrap}
+.nav .ic{width:22px;height:22px}
+.nav button:hover{background:var(--green-soft);color:var(--green-strong)}
+.nav button[aria-current]{background:var(--brand);color:#fff;box-shadow:0 6px 16px #0ba67840}
+.nav.bottom button{padding-block:8px;font-size:14px}
+.rail .brand div,.rail .nav span{display:none}
+.rail .nav button{justify-content:center;padding-inline:0}
+
+main{padding:0 28px 48px;min-width:0}
+.topbar{position:sticky;top:0;z-index:20;height:var(--topbar);display:flex;align-items:center;justify-content:space-between;margin:0 -28px 20px;padding:0 28px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar h1{font-size:22px}
+.year{padding:5px 14px;border-radius:99px;background:var(--sun-soft);color:var(--sun-ink);font-weight:550}
+.view{display:flex;flex-direction:column;gap:16px}
+.detail-area{display:flex;flex-direction:column;gap:14px}
+
+@media (max-width:1280px){
+  .app,.app.rail{grid-template-columns:64px minmax(0,1fr)}
+  .sidebar{padding-inline:8px}
+  .brand{justify-content:center}
+  .brand div,.nav span,#sidebarToggle{display:none!important}
+  .nav button{justify-content:center;padding-inline:0}
+  main{padding-inline:16px}
+  .topbar{margin-inline:-16px;padding-inline:16px}
+}
