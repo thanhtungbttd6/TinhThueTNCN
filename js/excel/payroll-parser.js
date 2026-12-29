@@ -40,6 +40,20 @@
     return headers.filter((h) => !seen.has(h.col) && seen.add(h.col));
   }
 
+  /* Cột thưởng nằm ở đâu cũng được: "Thưởng TT95", "Tiền thưởng", "TT95"... Không nhầm với "thường xuyên",
+     "thương tật", "thượng tá", kể cả khi viết không dấu. "Khen thưởng" không tính vì có thể là khoản miễn thuế. */
+  const BONUS = /^(so|muc|cac|khoan)*(tien)?thuong(?!xuyen|truc|vu|tru|binh|tat|ta$|uy$)|^(theo)?(tt|thongtu)(so)?95/;
+  const BONUS_TOTAL = /^(tong|cong)(so|cong|cac|khoan)*(tien)?thuong/;
+  const OTHER_WORD = /thường|thương|thượng/;
+
+  function findBonus(headers) {
+    const match = (pattern) =>
+      firstPerColumn(headers.filter((h) => pattern.test(h.key) && !OTHER_WORD.test(h.text.toLowerCase())));
+    const parts = match(BONUS);
+    // Có cột chi tiết thì bỏ cột tổng để không cộng hai lần.
+    return parts.length ? parts : match(BONUS_TOTAL);
+  }
+
   function detectColumns(grid, config) {
     const headers = readHeaders(grid);
     const where = `ở trang tính ${config.sheet}`;
@@ -83,16 +97,23 @@
       headers.filter((h) => !h.key.startsWith("donvitinh")),
       ["Đơn vị", "ĐV"],
     );
-    const bonus = firstPerColumn(headers.filter((h) => h.key.startsWith("thuong")));
+    const bonus = findBonus(headers);
     const salaryHeaders = salary.map((item) => item.header);
     const used = new Set([...salaryHeaders, ...bonus].map((h) => h.col));
-    // Các khoản nằm trong phần "được hưởng" (từ cột lương tới cột Cộng) và truy lĩnh mà phần mềm không cộng.
+    // Các khoản nằm trong phần "được hưởng" (từ cột lương tới cột Cộng), truy lĩnh và cột thưởng khác
+    // mà phần mềm không cộng.
     const firstCol = Math.min(...salaryHeaders.map((h) => h.col));
     const totalCol = headers.find((h) => h.key === "cong" && h.col > firstCol)?.col ?? firstCol;
     const otherAllowances = firstPerColumn(
       [...headers]
         .reverse()
-        .filter((h) => !used.has(h.col) && ((h.col > firstCol && h.col < totalCol) || h.key.startsWith("truylinh"))),
+        .filter(
+          (h) =>
+            !used.has(h.col) &&
+            ((h.col > firstCol && h.col < totalCol) ||
+              h.key.startsWith("truylinh") ||
+              h.text.toLowerCase().includes("thưởng")),
+        ),
     ).reverse();
     return { stt, name, unit, salary: salaryHeaders, bonus, bhxh, bhyt, dependents, otherAllowances };
   }

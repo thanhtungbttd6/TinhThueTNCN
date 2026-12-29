@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 1.1.1 (29/12/2026)
+
+- Nhận cột thưởng ở cuối bảng lương với nhiều cách đặt tên: "Thưởng TT95", "Tiền thưởng", "TT95". Có cả cột chi tiết và cột tổng thì chỉ cộng cột chi tiết.
+- Màn hình nhập hiện tổng thưởng đã đọc để đối chiếu trước khi lưu. Cột "Khen thưởng" không được cộng, chỉ liệt kê.
+- Sửa lỗi file `.xls`: ô công thức bị lỗi (`#N/A`, `#VALUE!`…) được tính là 0; nay báo thiếu số liệu như file `.xlsx`.
+- Thẻ tháng: số liệu "So với tháng trước" nằm ở dòng riêng.
+
 ## 1.1.0 (29/12/2026)
 
 - Quyết toán năm: cột "Đã nộp" là tổng thuế đã tính cho từng tháng; cột cuối đổi thành "Hoàn thuế", bằng đã nộp trừ phải nộp, để trống nếu là số âm. Áp dụng cho bảng, phần chi tiết và file Excel. Bảng theo tháng giữ nguyên.

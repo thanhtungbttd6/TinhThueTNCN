@@ -20,7 +20,7 @@
       const c = pending.columns[type];
       const lines = [
         ["Lương, phụ cấp", quote(c.salary)],
-        ["Thưởng", c.bonus.length ? quote(c.bonus) : "không có cột Thưởng, tính bằng 0"],
+        ["Thưởng", c.bonus.length ? quote(c.bonus) : "không có cột thưởng, tính bằng 0"],
         ["Bảo hiểm", quote([c.bhxh, c.bhyt])],
         ["Người phụ thuộc", quote([c.dependents])],
         ["Đơn vị", c.unit ? quote([c.unit]) : "không có cột Đơn vị"],
@@ -58,7 +58,9 @@
 
   function headHtml() {
     const current = batch();
-    const count = current ? `${current.SQ.length} SQ, ${current.CN.length} CN` : "";
+    const count = current
+      ? `${current.SQ.length} SQ, ${current.CN.length} CN · ${App.bonusText([...current.SQ, ...current.CN])}`
+      : "";
     if (pending) {
       return `<div><h2>${monthLabel(month)}: kiểm tra trước khi lưu</h2><p>${count} · ${esc(current.fileName)}</p></div>
         <div class="actions"><button type="button" class="btn ghost" data-act="discard">Bỏ file này</button>

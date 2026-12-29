@@ -14,7 +14,7 @@ Hoặc dùng bản cài `.exe` cho Windows 10, 11 (64-bit), xem phần dưới. 
 
 Bản cài chạy trong cửa sổ riêng và chỉ mở được khi có license key của đúng máy đó. Mở `index.html` từ mã nguồn thì không hỏi key.
 
-**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.1.0.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
+**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.1.1.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
 
 **Cấp key:**
 
@@ -43,7 +43,7 @@ Phần mềm đọc `.xlsx`, `.xls` (Excel 97-2003) và `.xls` dạng XML Spread
 | Số thứ tự, họ tên, đơn vị | `STT`; `Họ và tên`; `Đơn vị` hoặc `ĐV` (không bắt buộc) |
 | Lương, phụ cấp của SQ | `Lương cấp bậc` + `P.cấp chức vụ` + `P.cấp công vụ 25%` |
 | Lương, phụ cấp của CN | `Lương cấp bậc` + `P.cấp TNVK %` + `P.cấp công vụ 25%` |
-| Thưởng | Mọi cột có tên bắt đầu bằng `Thưởng` |
+| Thưởng | Mọi cột tên `Thưởng…`, `Tiền thưởng…` hoặc `TT95…`, đặt ở đâu cũng được, kể cả cuối bảng. Cột `Khen thưởng` không được cộng |
 | Bảo hiểm | `BHXH`, `BHYT` |
 | Người phụ thuộc | `Số người giảm trừ`, `Số người phụ thuộc` hoặc `NPT` |
 

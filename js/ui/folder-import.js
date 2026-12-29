@@ -8,6 +8,12 @@
   const isPayrollFile = (file) => /\.xlsx?$/i.test(file.name) && !file.name.startsWith("~$");
   const pathOf = (file) => file.webkitRelativePath || file.name;
 
+  /* Tổng thưởng đã đọc được, để đối chiếu với file trước khi lưu. */
+  App.bonusText = (people) => {
+    const total = people.reduce((sum, p) => sum + (p.bonus || 0), 0);
+    return total ? `tổng thưởng ${App.money(total)} đ` : "không có thưởng";
+  };
+
   async function readOne(file) {
     const entry = { file, path: pathOf(file) };
     try {
@@ -47,7 +53,7 @@
     if (entry.error) return `<li class="bad"><div>${name}<small>${esc(entry.error)}</small></div></li>`;
     const options = App.MONTHS.map((label, i) => `<option value="${i + 1}">${label}</option>`).join("");
     const notes = notesOf(entry).map((note) => `<small class="note">${esc(note)}</small>`);
-    return `<li><div>${name}<small>${entry.SQ.length} SQ · ${entry.CN.length} CN</small>${notes.join("")}
+    return `<li><div>${name}<small>${entry.SQ.length} SQ · ${entry.CN.length} CN · ${App.bonusText([...entry.SQ, ...entry.CN])}</small>${notes.join("")}
       <small class="note" data-existing></small></div>
       <select data-file="${index}" aria-label="Tháng của ${esc(entry.path)}"><option value="">Không nhập</option>${options}</select></li>`;
   }

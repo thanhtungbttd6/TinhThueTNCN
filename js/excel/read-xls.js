@@ -3,6 +3,17 @@
 (function (App) {
   "use strict";
   const { UserError } = App;
+  /* Mã lỗi công thức: phải giữ lại thành chữ để ô lỗi được báo thiếu số liệu, không bị coi là ô trống (0). */
+  const FORMULA_ERRORS = {
+    0x00: "#NULL!",
+    0x07: "#DIV/0!",
+    0x0f: "#VALUE!",
+    0x17: "#REF!",
+    0x1d: "#NAME?",
+    0x24: "#NUM!",
+    0x2a: "#N/A",
+  };
+  const errorText = (code) => FORMULA_ERRORS[code] || "#VALUE!";
   const { BAD_FILE, xml, readXlsx } = App.excel;
   const OLD_XLS =
     "File Excel này được lưu ở định dạng quá cũ (Excel 5/95) nên phần mềm chưa mở được. Đồng chí hãy mở file bằng Excel, chọn File → Save As → “Excel Workbook (*.xlsx)” rồi chọn lại file vừa lưu.";
@@ -277,6 +288,7 @@
             const t = d[6];
             if (t === 0) lastFormula = { r, c };
             else if (t === 1) put(r, c, d[8] !== 0);
+            else if (t === 2) put(r, c, errorText(d[8]));
             else if (t === 3) put(r, c, "");
           } else put(r, c, dv.getFloat64(o + 6, true));
         } else if (id === 0x0207) {
@@ -285,7 +297,7 @@
             lastFormula = null;
           }
         } else if (id === 0x0205) {
-          if (d[7] === 0) put(r, c, d[6] !== 0);
+          put(r, c, d[7] === 0 ? d[6] !== 0 : errorText(d[6]));
         } else if (id === 0x00e5) {
           const cnt = dv.getUint16(o, true);
           for (let i = 0; i < cnt; i++) {

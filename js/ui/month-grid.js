@@ -25,7 +25,7 @@
         ({ type, arrived, left }) =>
           `${type}${arrived ? ` <i class="up">+${arrived}</i>` : ""}${left ? ` <i class="down">−${left}</i>` : ""}`,
       );
-    return `<span class="change">So với tháng trước: ${parts.join(" · ") || "Không đổi"}</span>`;
+    return `<small>So với tháng trước:</small><span class="change">${parts.join(" · ") || "Không đổi"}</span>`;
   }
 
   /* mode: "import" hiển thị tổng thu nhập chịu thuế, "tax" hiển thị tổng thuế. */

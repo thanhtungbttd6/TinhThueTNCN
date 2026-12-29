@@ -22,6 +22,34 @@ test("lấy đúng các cột lương, bỏ thâm niên và liệt kê khoản k
   assert.deepEqual([...columns.excluded], ["Th. niên PC-QP"]);
 });
 
+/* Thêm các cột vào cuối bảng, tiêu đề nằm ở dòng 3. */
+const appendColumns = (labels, values) =>
+  parse(
+    [[...row(1, "Người Thử A", "c1"), ...values]],
+    HEAD.map((r, i) => (i === 2 ? [...r, ...labels] : i === 3 ? [...r, ...labels.map(() => "")] : r)),
+  );
+
+test("cột thưởng ở cuối bảng: cộng đủ, các khoản khác giữ nguyên", () => {
+  const plain = parse([row(1, "Người Thử A", "c1")]).people[0];
+  for (const label of ["Thưởng", "Thưởng TT95", "Tiền thưởng\nTT 95", "TIỀN THƯỞNG", "Tien thuong", "TT95/2024", "Mức tiền thưởng"]) {
+    const { people, columns } = appendColumns([label], [18720000]);
+    assert.deepEqual({ ...people[0] }, { ...plain, bonus: 18720000 }, label);
+    assert.equal(columns.bonus.length, 1);
+  }
+});
+
+test("cột thưởng: không nhầm tên gần giống, không cộng hai lần cột tổng", () => {
+  for (const label of ["Thường xuyên", "Phụ cấp thương tật", "Thuong xuyen", "Thượng tá"]) {
+    assert.equal(appendColumns([label], [5e6]).people[0].bonus, 0, label);
+  }
+  const both = appendColumns(["Thưởng quý", "Tiền thưởng TT95", "Tổng thưởng"], [1e6, 2e6, 3e6]);
+  assert.equal(both.people[0].bonus, 3e6);
+  assert.equal(appendColumns(["Tổng tiền thưởng"], [3e6]).people[0].bonus, 3e6);
+  const praise = appendColumns(["Khen thưởng"], [1e6]);
+  assert.equal(praise.people[0].bonus, 0);
+  assert.ok(praise.columns.excluded.includes("Khen thưởng"));
+});
+
 test("cộng mọi cột Thưởng, kể cả khi chèn giữa bảng", () => {
   const insert = (r, value) => [...r.slice(0, 7), value, ...r.slice(7)];
   const head = [HEAD[0], HEAD[1], insert(HEAD[2], ""), insert(HEAD[3], "Thưởng quý")];

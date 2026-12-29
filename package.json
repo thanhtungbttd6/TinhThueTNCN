@@ -1,6 +1,6 @@
 {
   "name": "thue-tncn",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Quản lý thuế TNCN từ bảng lương, chạy offline trên trình duyệt",
   "scripts": {
