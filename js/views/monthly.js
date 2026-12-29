@@ -12,7 +12,7 @@
     const batch = App.state.months()[month];
     const config = App.state.taxConfig();
     return App.TYPES.flatMap((type) =>
-      batch[type].map((person, index) => ({ ...person, person, index, type, result: tax.monthly(person, config) })),
+      batch[type].map((person) => ({ ...person, type, result: tax.monthly(person, config) })),
     );
   };
 
@@ -22,11 +22,7 @@
       $("#monthlyTable").innerHTML = '<p class="empty">Không có Đồng chí nào khớp bộ lọc.</p>';
       return;
     }
-    App.renderTaxTable($("#monthlyTable"), items, {
-      full: layout.full,
-      detailFooter: (item) =>
-        `<button type="button" class="btn ghost sm" data-edit="${item.type}:${item.index}">${icon("edit")}Sửa số liệu</button>`,
-    });
+    App.renderTaxTable($("#monthlyTable"), items, { full: layout.full });
   }
 
   function render() {
@@ -52,22 +48,18 @@
     });
   }
 
-  async function onTableClick(e) {
-    const button = e.target.closest("[data-edit]");
-    if (!button) return;
-    const [type, index] = button.dataset.edit.split(":");
-    const person = App.state.months()[month][type][index];
-    const changes = await App.editPerson(person, `${monthLabel(month)} · ${type} · STT ${person.stt}`);
-    if (!changes) return;
-    const ok = await App.state.commit(() => Object.assign(App.state.months()[month][type][index], changes));
-    if (!ok) App.notifySaveFailed();
-    render();
-  }
-
   function exportExcel() {
-    const fileName = `Thue_TNCN_thang_${pad2(month)}_${App.state.year}.xlsx`;
-    App.downloadBlob(App.excel.taxWorkbook(allItems()), fileName);
-    App.toast(`Đã xuất ${fileName} với đủ danh sách của tháng.`);
+    App.exportReport({
+      items: filters.filter(allItems()),
+      filterText: filters.describe(),
+      fileName: `Thue_TNCN_thang_${pad2(month)}_${App.state.year}.xlsx`,
+      build: (items, report) =>
+        App.excel.taxWorkbook(items, {
+          ...report,
+          title: "BẢNG TÍNH THUẾ THU NHẬP CÁ NHÂN",
+          period: `Tháng ${pad2(month)} năm ${App.state.year}`,
+        }),
+    });
   }
 
   function init() {
@@ -81,7 +73,6 @@
       const card = e.target.closest("[data-month]");
       if (card) selectMonth(card.dataset.month);
     });
-    $("#monthlyTable").addEventListener("click", onTableClick);
     $("#monthlyImport").addEventListener("click", () => {
       const target = month;
       App.showView("import");

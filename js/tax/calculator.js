@@ -81,8 +81,11 @@
   }
 
   /* person: một phần tử của App.peopleOfYear() */
-  function annual(person, config) {
+  /* final: đã nhập đủ 12 tháng; chưa đủ thì chưa có số hoàn thuế (null). */
+  function annual(person, config, final = true) {
     const { records } = person;
+    const repeated = records.filter((r, i) => i && records[i - 1].month === r.month).map((r) => r.month);
+    if (repeated.length) return { complete: false, missing: [], repeated: [...new Set(repeated)] };
     const missing = records
       .map((r) => ({ month: r.month, fields: missingFields(r) }))
       .filter((item) => item.fields.length);
@@ -107,7 +110,7 @@
     // Bảng năm: "Đã nộp" là tổng thuế đã tính cho từng tháng; phần vượt thuế cả năm là số được hoàn.
     const paid = sum((r) => monthly(r, config).actual);
     const refund = paid - num(result.actual);
-    return { ...result, paid, refund: refund < 0 ? null : refund };
+    return { ...result, paid, refund: final && refund >= 0 ? refund : null };
   }
 
   const SUM_KEYS = [
@@ -134,6 +137,7 @@
     const complete = results.filter((r) => r.complete);
     const out = { count: results.length, missing: results.length - complete.length };
     for (const key of SUM_KEYS) out[key] = complete.reduce((total, r) => total + num(r[key]), 0);
+    if (complete.every((r) => isNil(r.refund))) out.refund = null; // chưa ai có số hoàn thuế thì để trống
     return out;
   }
 

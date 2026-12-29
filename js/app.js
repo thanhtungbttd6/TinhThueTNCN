@@ -58,6 +58,10 @@
       if (target) App.showView(target.dataset.go);
     });
     $("#exit").addEventListener("click", exitToWelcome);
+    // Đóng cửa sổ khi còn thay đổi chưa lưu thì hỏi lại; bản cài Windows hỏi bằng hộp thoại riêng (desktop/main.js).
+    window.addEventListener("beforeunload", (e) => {
+      if (Object.values(App.views).some((view) => view.hasUnsaved && view.hasUnsaved())) e.preventDefault();
+    });
     $("#sound").addEventListener("click", () => {
       const on = App.toggleSound();
       $("#sound").setAttribute("aria-pressed", String(on));

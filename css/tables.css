@@ -10,7 +10,6 @@
 .table .ctr{text-align:center}
 .table .strong{font-weight:650}
 .table tbody tr:not(.total,.detail-row):hover td{background:#f1fbf7}
-.acts{text-align:right;white-space:nowrap}
 
 .table .total td{background:#f6fcf9;font-weight:650;border-bottom-color:var(--line)}
 .table .total:first-child td{background:var(--green-soft);color:var(--green-strong)}

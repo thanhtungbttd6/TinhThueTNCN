@@ -16,7 +16,7 @@
   function personCell({ name, type, unit, edited, movedFrom }) {
     const notes = [esc(unit)];
     if (movedFrom) notes.push(`chuyển từ ${movedFrom}`);
-    if (edited) notes.push("đã sửa");
+    if (edited) notes.push("số sửa tay từ bản cũ");
     const sub = notes.filter(Boolean).join(" · ");
     return {
       html: `<div class="person">${typeChip(type)}<div><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</div></div>`,
@@ -40,7 +40,7 @@
   });
 
   /* ---------- Số liệu từ bảng lương ---------- */
-  /* items: [{ name, type, unit, index, person }] */
+  /* items: [{ name, type, unit, person }] */
   function payrollTable(items) {
     const totalRows = totalGroups(items).map(([label, list]) => {
       const sum = (pick) => list.reduce((total, { person }) => total + (pick(person) || 0), 0);
@@ -50,48 +50,43 @@
         [(p) => p.salary, (p) => p.bonus, (p) => p.otherIncome, tax.incomeOf, tax.insuranceOf, (p) => p.dependents]
           .map((pick) => td(money(sum(pick)), "num"))
           .join("") +
-        "<td></td></tr>"
+        "</tr>"
       );
     });
-    const rows = items.map(({ person: p, type, index }) => {
-      const target = `data-type="${type}" data-index="${index}"`;
-      const actions = {
-        html:
-          `<button type="button" class="icon-btn" data-act="edit" ${target} title="Sửa" aria-label="Sửa ${esc(p.name)}">${icon("edit")}</button>` +
-          `<button type="button" class="icon-btn del" data-act="delete" ${target} title="Xóa" aria-label="Xóa ${esc(p.name)}">${icon("trash")}</button>`,
-      };
-      return (
+    const rows = items.map(
+      ({ person: p }) =>
         `<tr>${td(p.stt, "ctr")}${td(personCell(p))}${td(amount(p.salary), "num")}${td(amount(p.bonus), "num")}` +
         `${td(amount(p.otherIncome), "num")}${td(amount(tax.incomeOf(p)), "num strong")}` +
-        `${td(amount(tax.insuranceOf(p)), "num")}${td(amount(p.dependents), "num")}${td(actions, "acts")}</tr>`
-      );
-    });
+        `${td(amount(tax.insuranceOf(p)), "num")}${td(amount(p.dependents), "num")}</tr>`,
+    );
     return `<div class="table-wrap"><table class="table payroll">
       <thead><tr><th class="ctr">STT</th><th>Họ và tên</th><th class="num">Lương, phụ cấp</th><th class="num">Thưởng</th>
       <th class="num">Khác</th><th class="num">Thu nhập chịu thuế</th><th class="num">BHXH, BHYT</th>
-      <th class="num" title="Số người phụ thuộc">NPT</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
+      <th class="num">Người phụ thuộc</th></tr></thead>
       <tbody>${totalRows.join("")}${rows.join("")}</tbody></table></div>`;
   }
 
   /* ---------- Bảng thuế ---------- */
   /* items: [{ name, type, unit, result, ... }]. Dạng gọn có 9 cột, bấm vào dòng để xem từng khoản. */
-  const missingText = (r) =>
-    r.missing[0].month
+  const missingText = (r) => {
+    if (r.repeated) return `Trùng họ tên trong cùng danh sách ở tháng ${r.repeated.join(", ")}`;
+    return r.missing[0].month
       ? `Thiếu số liệu tháng ${r.missing.map((m) => m.month).join(", ")}`
       : `Thiếu: ${r.missing.join("; ")}`;
+  };
   /* Hai cột cuối khác nhau giữa bảng tháng và bảng năm. Hoàn thuế âm (null) thì để trống. */
   const MONTH_END = [
     ["Đã nộp", "num", (r) => money(r.paid), "paid"],
     ["Còn phải nộp", "num strong", (r) => result(r.remaining), "remaining"],
   ];
   const YEAR_END = [
-    ["Đã nộp", "num", (r) => money(r.paid), "paid", "Tổng thuế đã tính cho từng tháng trong năm"],
+    ["Đã nộp", "num", (r) => money(r.paid), "paid", "Cộng số thuế của tất cả các tháng trong năm"],
     [
       "Hoàn thuế",
       "num strong",
       (r) => (isNil(r.refund) ? "" : money(r.refund)),
       "refund",
-      "Đã nộp trừ thuế phải nộp cả năm; để trống nếu là số âm",
+      "Số đã nộp thừa so với thuế phải nộp cả năm. Hiện khi đã nhập đủ 12 tháng.",
     ],
   ];
   const rateCell = (r) => (isNil(r.rate) ? none : `${money(r.rate)}%`);
@@ -143,7 +138,7 @@
       : `<tr><th class="ctr">STT</th><th>Họ và tên</th>${columns.map((column) => headCell(column)).join("")}</tr>`;
     const totalRows = totalGroups(items).map(([label, list]) => {
       const total = tax.totals(list.map((item) => item.result));
-      const cells = columns.map(([, className, , key]) => td(key ? money(total[key]) : "", className));
+      const cells = columns.map(([, className, , key]) => td(key && !isNil(total[key]) ? money(total[key]) : "", className));
       return `<tr class="total">${td(totalLabel(label, total.count, total.missing, "người thiếu số liệu, chưa tính"), "", 2)}${cells.join("")}</tr>`;
     });
     const rows = items.map((item, i) => {
@@ -186,12 +181,12 @@
           ...(yearly
             ? [
                 line("Phải nộp cả năm", money(r.actual)),
-                line("Đã nộp (tổng thuế các tháng)", money(r.paid)),
-                line("Hoàn thuế", isNil(r.refund) ? "" : money(r.refund), "sum"),
+                line("Đã nộp (cộng các tháng)", money(r.paid)),
+                line("Hoàn thuế", isNil(r.refund) ? none : money(r.refund), "sum"),
               ]
             : [line("Đã nộp", money(r.paid)), line("Còn phải nộp", result(r.remaining), "sum")]),
         ])
-      : `<p class="missing">${missingText(r)}. Bổ sung số liệu để tính thuế.</p>`;
+      : `<p class="missing">${missingText(r)}. Hãy sửa file lương rồi nhập lại.</p>`;
     return `<div class="detail">${cards}${footer}</div>`;
   }
 
@@ -251,5 +246,5 @@
       <button type="button" class="btn ghost sm" data-go="settings">${icon("settings")}Thay đổi</button></div>`;
   }
 
-  Object.assign(App, { payrollTable, renderTaxTable, peopleTable, configSummary });
+  Object.assign(App, { missingText, payrollTable, renderTaxTable, peopleTable, configSummary });
 })((window.TNCN = window.TNCN || {}));

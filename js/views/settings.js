@@ -6,6 +6,7 @@
   const BACKUP_APP = "THUE_TNCN";
   const BACKUP_APPS = [BACKUP_APP, "TNCN_QDND_OFFLINE"]; // các mã file sao lưu được chấp nhận khi khôi phục
   const MAX_BRACKETS = 12;
+  let savedForm = null; // nội dung biểu mẫu lúc mở hoặc lúc lưu; null là chưa mở màn hình này
 
   /* ---------- Biểu thuế ---------- */
   function renderBrackets(brackets) {
@@ -58,15 +59,36 @@
   function render() {
     $("#settingsYear").textContent = App.state.year;
     fill(App.state.taxConfig());
+    savedForm = JSON.stringify(readForm());
+  }
+
+  const readForm = () => ({
+    self: parseMoneyInput($("#set-self").value),
+    dependent: parseMoneyInput($("#set-dependent").value),
+    brackets: readBrackets(),
+  });
+
+  const hasUnsaved = () => savedForm !== null && JSON.stringify(readForm()) !== savedForm;
+
+  async function canLeave() {
+    if (!hasUnsaved()) return true;
+    const leave = await App.ask({
+      type: "warn",
+      title: "Cấu hình chưa được lưu",
+      text: "Đồng chí đã thay đổi mức giảm trừ hoặc biểu thuế nhưng chưa bấm Lưu cấu hình. Rời đi thì các thay đổi này sẽ mất.",
+      ok: "Rời đi, không lưu",
+      cancel: "Ở lại",
+    });
+    if (leave) render();
+    return leave;
   }
 
   async function save() {
-    const brackets = readBrackets();
-    const problem = bracketProblem(brackets);
+    const config = readForm();
+    const problem = bracketProblem(config.brackets);
     if (problem) return App.notify("warn", "Biểu thuế chưa hợp lệ", problem);
-    const config = { brackets };
-    for (const key of ["self", "dependent"]) config[key] = parseMoneyInput($(`#set-${key}`).value);
     if (!(await App.state.commit(() => App.state.setTaxConfig(config)))) return App.notifySaveFailed();
+    render();
     App.toast(`Đã lưu cấu hình thuế năm ${App.state.year}.`);
   }
 
@@ -127,6 +149,7 @@
     });
     if (!yes) return;
     await App.state.reset();
+    render();
     App.welcome.show();
     App.toast("Đã xóa toàn bộ dữ liệu.");
   }
@@ -147,5 +170,5 @@
     $("#clearAll").addEventListener("click", clearAll);
   }
 
-  App.views = { ...App.views, settings: { title: "Cấu hình", init, render } };
+  App.views = { ...App.views, settings: { title: "Cấu hình", init, render, reset: render, canLeave, hasUnsaved } };
 })((window.TNCN = window.TNCN || {}));

@@ -30,10 +30,10 @@ Mỗi file JavaScript là một IIFE gắn vào đối tượng chung `window.TN
 
 | Thư mục | Nội dung |
 |---|---|
-| `js/core/` | Hằng số và tham số thuế (`config`), tiện ích và đọc số (`utils`), lưu trữ (`storage`), trạng thái (`state`) |
+| `js/core/` | Hằng số và tham số thuế (`config`), tiện ích và đọc số (`utils`), lưu trữ (`storage`), trạng thái (`state`), so danh sách giữa các tháng (`roster`) |
 | `js/tax/` | Công thức thuế tháng và năm; hàm thuần, không đụng DOM |
 | `js/excel/` | Đọc `.xlsx`, `.xls`; nhận diện cột bảng lương; ghi và xuất `.xlsx` |
-| `js/ui/` | Icon, hộp thoại, âm thanh, bộ lọc đơn vị, bảng, thẻ tháng |
+| `js/ui/` | Icon, hộp thoại, âm thanh, bộ lọc đơn vị, bảng, thẻ tháng, đối chiếu trước khi lưu, thông tin báo cáo |
 | `js/views/` | Từng màn hình; `js/app.js` khởi động và điều hướng |
 | `css/` | `tokens` (màu, font), `base`, `layout`, `components`, `tables`, `views` |
 | `desktop/` | Vỏ Electron của bản `.exe`: cửa sổ, UUID của máy, kiểm tra license key, màn hình kích hoạt |
@@ -55,7 +55,11 @@ Mỗi file JavaScript là một IIFE gắn vào đối tượng chung `window.TN
 - Màu lấy từ biến trong `css/tokens.css`. Icon lấy từ `js/ui/icons.js`, gọi bằng `icon("ten")`.
 - Đổi công thức hoặc tham số thuế thì phải sửa test trong `tests/unit/tax.test.js` và `docs/CAN_CU_PHAP_LY.md`, kèm nguồn.
 - Đổi cấu trúc dữ liệu lưu thì sửa `sanitizeState()` để bản sao lưu cũ vẫn khôi phục được.
-- Giao diện gọi người dùng là "Đồng chí".
+- Số liệu chỉ lấy từ file lương, không cho sửa trong giao diện. Lỗi chặn nhập và cảnh báo nằm ở `js/excel/payroll-check.js`; mọi đường lưu bảng lương phải qua `App.reviewAndSave()`.
+- So họ tên bằng `App.nameKey()`. Trùng tên trong cùng SQ hoặc CN là lỗi; trùng giữa SQ và CN là hợp lệ.
+- Mọi file Excel xuất ra đi qua `App.exportReport()` để có phần đầu văn bản và ba chữ ký. Không điền sẵn tên đơn vị, địa danh, người ký.
+- Màn hình có thay đổi chưa lưu phải có `canLeave()` và `hasUnsaved()`.
+- Giao diện gọi người dùng là "Đồng chí". Chú thích viết cho cán bộ chuyên môn, tránh từ kỹ thuật.
 
 ## Trước khi đẩy code
 

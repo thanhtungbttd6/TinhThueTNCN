@@ -21,9 +21,17 @@
     $("#statCN").textContent = count("CN");
     $("#statTax").textContent = `${money(tax.totals(results).actual)} đ`;
     $("#statTaxNote").textContent =
-      imported === 12 ? "Thuế quyết toán cả năm" : `Tổng thuế ${imported} tháng đã nhập`;
+      imported === 12 ? "Thuế phải nộp cả năm" : `Tổng thuế ${imported} tháng đã nhập`;
+    $("#statRefund").textContent = imported === 12 ? `${money(tax.totals(results).refund)} đ` : "–";
+    $("#statRefundNote").textContent = imported === 12 ? "Tổng hoàn thuế cả năm" : "Hoàn thuế: hiện khi đủ 12 tháng";
+    $("#homeProblems").innerHTML = App.noticeList("warn", App.yearProblems(months));
+    $("#homeText").textContent =
+      imported === 12
+        ? "Đã nhập đủ 12 tháng, có thể xem kết quả quyết toán cả năm."
+        : "Nhập đủ 12 tháng để có kết quả quyết toán cả năm.";
+    $("#homeStart").dataset.go = imported === 12 ? "annual" : "import";
     $("#homeStart").innerHTML =
-      `${imported ? "Tiếp tục nhập bảng lương" : "Nhập bảng lương đầu tiên"}${icon("arrow")}`;
+      `${imported === 12 ? "Xem quyết toán năm" : imported ? "Tiếp tục nhập bảng lương" : "Nhập bảng lương đầu tiên"}${icon("arrow")}`;
     $("#homeProgress").value = imported;
     $("#homeMonths").innerHTML = App.MONTHS.map((label, i) => {
       const batch = months[i + 1];

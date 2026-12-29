@@ -88,7 +88,27 @@ async function main() {
   ({ app, page } = await launch(UUID));
   await page.waitForSelector("#welcomeStart");
   await app.close();
-  console.log("✓ lần mở sau không hỏi lại key");
+  console.log("✓ lần mở sau không hỏi lại key, chưa sửa gì thì đóng được ngay");
+
+  ({ app, page } = await launch(UUID));
+  await page.click("#welcomeStart");
+  await page.click("nav [data-go=settings]");
+  page.on("dialog", () => {}); // để phần mềm tự hỏi, Playwright không trả lời thay
+  await page.fill("#set-self", "20.000.000");
+  // Lần đầu chọn Ở lại, lần sau chọn Thoát.
+  await app.evaluate(({ dialog }) => {
+    global.asked = 0;
+    dialog.showMessageBoxSync = () => global.asked++;
+  });
+  const closeWindow = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await closeWindow();
+  for (let i = 0; i < 50 && !(await app.evaluate(() => global.asked)); i++) await page.waitForTimeout(100);
+  assert.equal(await app.evaluate(() => global.asked), 1);
+  assert.equal(await page.inputValue("#set-self"), "20.000.000");
+  const closed = app.waitForEvent("close", { timeout: 8000 });
+  await closeWindow().catch(() => {}); // phần mềm thoát ngay nên lệnh có thể không kịp trả lời
+  await closed;
+  console.log("✓ đóng khi cấu hình chưa lưu thì hỏi lại");
 
   ({ app, page } = await launch(OTHER));
   await page.waitForSelector("#activate");

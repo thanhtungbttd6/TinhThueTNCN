@@ -14,7 +14,7 @@ Hoặc dùng bản cài `.exe` cho Windows 10, 11 (64-bit), xem phần dưới. 
 
 Bản cài chạy trong cửa sổ riêng và chỉ mở được khi có license key của đúng máy đó. Mở `index.html` từ mã nguồn thì không hỏi key.
 
-**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.1.1.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
+**Tạo bộ cài:** cài [Node.js](https://nodejs.org/) một lần, rồi bấm đúp `dong-goi.bat`. Kết quả là `dist\CaiDat-ThueTNCN-1.2.0.exe`. Khách không cần quyền quản trị. Cài đè bản mới thì dữ liệu và key vẫn giữ nguyên.
 
 **Cấp key:**
 
@@ -29,9 +29,9 @@ Không chạy `license-tool.js init` với thư mục khóa khác: lệnh này �
 ## Quy trình sử dụng
 
 1. Chọn năm quyết toán ở màn hình chào. Mỗi năm là một bộ dữ liệu riêng.
-2. Vào **Nhập bảng lương**, chọn tháng, chọn file Excel, kiểm tra danh sách rồi xác nhận lưu. Có nhiều tháng thì bấm **Nhập cả thư mục**.
+2. Vào **Nhập bảng lương**, chọn tháng, chọn file Excel, bấm **Đối chiếu và lưu**. Kiểm tra người mới về, người chuyển đi rồi đánh dấu xác nhận để lưu. Có nhiều tháng thì bấm **Nhập cả thư mục**.
 3. Xem kết quả ở **Thuế theo tháng** và **Quyết toán năm**. Bấm vào một dòng để xem chi tiết các khoản.
-4. Xuất Excel theo mẫu 18 cột khi cần báo cáo.
+4. Bấm **Xuất Excel**, nhập thông tin đơn vị, địa danh, ngày và ba chữ ký. File chỉ gồm danh sách đang lọc.
 5. Vào **Cấu hình** để sửa mức giảm trừ, biểu thuế, sao lưu hoặc khôi phục dữ liệu.
 
 ## File bảng lương
@@ -53,14 +53,25 @@ Số lưu dạng chữ được đọc theo cách viết Việt Nam: `15.000` l�
 
 Bấm **Nhập cả thư mục** ở màn hình **Nhập bảng lương** và chọn thư mục chứa các file lương, kể cả file trong thư mục con. Trình duyệt có thể hỏi có muốn "tải lên" các file không; phần mềm chỉ đọc file ngay trên máy, không gửi đi đâu.
 
-Tháng được nhận từ tên file (`Luong_thang_01_2026`, `T1-2026`, `01-2026`, `Lương 1`), không có thì xét tên thư mục và tiêu đề trong file. Trước khi lưu, phần mềm liệt kê từng file để kiểm tra và chọn lại tháng. Tháng đã có dữ liệu được giữ nguyên, trừ khi chọn **Thay cả các tháng đã có dữ liệu**. File ghi năm khác với năm đang mở thì không tự chọn tháng. Mỗi tháng chỉ nhập được một file.
+Tháng được đọc từ tên file (`Luong_thang_01_2026`, `T1-2026`, `01-2026`) và từ nội dung file. File không ghi tháng thì phải tự chọn và xác nhận. Tháng đã có dữ liệu được giữ nguyên, trừ khi chọn **Thay cả các tháng đã có dữ liệu**.
+
+### Khi nào phần mềm không cho nhập
+
+Số liệu chỉ lấy từ file lương, không sửa được trong phần mềm. File có một trong các lỗi sau phải sửa rồi nhập lại:
+
+- Trang tính không đặt đúng tên `SQ-New`, `CN-New` (đúng cả chữ hoa, chữ thường).
+- Trùng họ tên trong cùng một danh sách. Hai người thật trùng tên thì ghi thêm để phân biệt, ví dụ "Nguyễn Văn A (1)", "Nguyễn Văn A (2)", và ghi giống nhau ở mọi tháng.
+- Có tiền lương nhưng thiếu họ tên, hoặc ô bị lỗi công thức.
+- Tháng, năm trong file khác với tháng, năm đang nhập.
+
+Từ dòng "Cộng" trở xuống không được nhập. Một người có tên ở CN rồi chuyển sang SQ (hoặc ngược lại) thì phần mềm hỏi là một người hay hai người.
 
 ## Chạy thử với dữ liệu mẫu
 
 Thư mục `du-lieu-mau/` có dữ liệu giả của năm 2026, không phải người thật:
 
 1. Vào **Cấu hình**, bấm **Khôi phục từ file** và chọn `Du_lieu_mau_2026_11_thang.json`. Toàn bộ dữ liệu đang có trên máy sẽ được thay bằng dữ liệu mẫu, nên hãy sao lưu trước nếu còn cần.
-2. Vào **Nhập bảng lương**, chọn tháng 12, chọn file `Luong_thang_12_2026.xlsx` rồi xác nhận lưu.
+2. Vào **Nhập bảng lương**, chọn tháng 12, chọn file `Luong_thang_12_2026.xlsx`, đối chiếu rồi lưu.
 3. Mở **Quyết toán năm** để xem kết quả đủ 12 tháng.
 
 Để thử nhập cả thư mục, bấm **Nhập cả thư mục** rồi chọn chính thư mục `du-lieu-mau/`: có đủ bảng lương 12 tháng.
@@ -72,8 +83,8 @@ Thư mục `du-lieu-mau/` có dữ liệu giả của năm 2026, không phải n
 - Thuế tính lũy tiến từng phần. Quyết toán năm dùng ngưỡng tháng nhân 12.
 - Khi quyết toán, giảm trừ bản thân luôn tính đủ 12 tháng. Người phụ thuộc tính theo từng tháng trong bảng lương.
 - Bảng theo tháng: cột "Đã nộp" luôn bằng 0, số thuế của tháng hiện ở cột "Còn phải nộp".
-- Bảng quyết toán năm: cột "Đã nộp" là tổng thuế đã tính cho từng tháng, cột "Hoàn thuế" = đã nộp − thuế phải nộp cả năm, để trống nếu là số âm. Số này đúng khi thuế từng tháng đã thực sự được khấu trừ và nộp đủ.
-- Người chuyển từ CN sang SQ (hoặc ngược lại) trong năm được gộp thành một người nếu cùng họ tên và không trùng tháng.
+- Bảng quyết toán năm: cột "Đã nộp" là tổng thuế đã tính cho từng tháng, cột "Hoàn thuế" = đã nộp − thuế phải nộp cả năm, để trống nếu là số âm. Chỉ hiện khi đã nhập đủ 12 tháng. Số này đúng khi thuế từng tháng đã thực sự được khấu trừ và nộp đủ.
+- Người chuyển từ CN sang SQ (hoặc ngược lại) trong năm được quyết toán chung, trừ khi cán bộ xác nhận là hai người khác nhau. Có tên ở cả hai danh sách trong cùng tháng thì luôn là hai người.
 
 | | Năm 2025 | Từ năm 2026 |
 |---|---|---|

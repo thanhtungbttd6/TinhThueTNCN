@@ -9,9 +9,11 @@
   let taxFilters;
   const layout = App.layoutToggle(() => renderTaxList());
 
+  const importedCount = () => Object.keys(App.state.months()).length;
+
   const taxItems = () => {
     const config = App.state.taxConfig();
-    return App.peopleOfYear().map((person) => ({ ...person, result: tax.annual(person, config) }));
+    return App.peopleOfYear().map((person) => ({ ...person, result: tax.annual(person, config, importedCount() === 12) }));
   };
 
   function renderTaxList() {
@@ -28,21 +30,31 @@
 
   function renderTax() {
     const config = App.state.taxConfig();
-    const imported = Object.keys(App.state.months()).length;
+    const imported = importedCount();
+    const problems = App.yearProblems(App.state.months());
+    $("#annualProblems").innerHTML = App.noticeList("warn", problems);
     $("#annualConfig").innerHTML = App.configSummary(config);
     $("#annualNotice").hidden = imported === 12;
     $("#annualNoticeText").textContent =
-      `Mới nhập ${imported}/12 tháng nên kết quả là tạm tính.` +
-      " Giảm trừ bản thân đã tính đủ 12 tháng, vì vậy số thuế hiện thấp hơn và số hoàn thuế hiện cao hơn thực tế.";
+      `Mới nhập ${imported}/12 tháng nên số thuế cả năm là tạm tính, thấp hơn thực tế.` +
+      " Số hoàn thuế sẽ hiện khi nhập đủ 12 tháng.";
     renderTaxList();
   }
 
   function exportTax() {
-    const items = taxItems();
-    if (!items.length) return App.notify("info", "Chưa có dữ liệu", "Hãy nhập bảng lương của ít nhất một tháng.");
-    const fileName = `Thue_TNCN_quyet_toan_nam_${App.state.year}.xlsx`;
-    App.downloadBlob(App.excel.taxWorkbook(items, true), fileName);
-    App.toast(`Đã xuất ${fileName} với đủ danh sách của năm.`);
+    const imported = importedCount();
+    App.exportReport({
+      items: taxFilters.filter(taxItems()),
+      filterText: taxFilters.describe(),
+      fileName: `Thue_TNCN_quyet_toan_nam_${App.state.year}.xlsx`,
+      build: (items, report) =>
+        App.excel.taxWorkbook(items, {
+          ...report,
+          yearly: true,
+          title: "BẢNG QUYẾT TOÁN THUẾ THU NHẬP CÁ NHÂN",
+          period: `Năm ${App.state.year}${imported === 12 ? "" : ` (tạm tính, mới có ${imported}/12 tháng)`}`,
+        }),
+    });
   }
 
   function initTax() {
@@ -66,12 +78,17 @@
   }
 
   function exportPeople() {
-    const people = shownPeople();
-    if (!people.length)
-      return App.notify("info", "Không có gì để xuất", "Danh sách đang trống hoặc bộ lọc không khớp ai.");
-    const fileName = `Danh_sach_quyet_toan_nam_${App.state.year}.xlsx`;
-    App.downloadBlob(App.excel.peopleWorkbook(people, App.state.year, peopleFilters.describe()), fileName);
-    App.toast(`Đã xuất ${people.length} Đồng chí ra ${fileName}.`);
+    App.exportReport({
+      items: shownPeople(),
+      filterText: peopleFilters.describe(),
+      fileName: `Danh_sach_huong_luong_nam_${App.state.year}.xlsx`,
+      build: (items, report) =>
+        App.excel.peopleWorkbook(items, {
+          ...report,
+          title: "DANH SÁCH NGƯỜI HƯỞNG LƯƠNG TRONG NĂM",
+          period: `Năm ${App.state.year}`,
+        }),
+    });
   }
 
   function initPeople() {

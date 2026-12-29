@@ -28,7 +28,7 @@ Mức 186 triệu áp dụng một lần cho toàn bộ thu nhập từ tiền l
 
 **Giảm trừ người phụ thuộc:** tính theo số tháng thực tế, bằng tổng số người phụ thuộc ghi trong bảng lương từng tháng.
 
-**Đã nộp (cột 17) và cột 18:** ở bảng tháng, đã nộp bằng 0 và cột 18 là số còn phải nộp, bằng cột 16. Ở bảng năm, theo yêu cầu của người dùng, đã nộp là tổng thuế phần mềm đã tính cho từng tháng và cột 18 là số hoàn thuế, bằng cột 17 trừ cột 16, để trống nếu âm. Phần mềm không theo dõi việc nộp thực tế: nếu đơn vị khấu trừ khác số đã tính thì số hoàn thực tế cũng khác.
+**Đã nộp (cột 17) và cột 18:** ở bảng tháng, đã nộp bằng 0 và cột 18 là số còn phải nộp, bằng cột 16. Ở bảng năm, theo yêu cầu của người dùng, đã nộp là tổng thuế phần mềm đã tính cho từng tháng và cột 18 là số hoàn thuế, bằng cột 17 trừ cột 16, để trống nếu âm hoặc chưa nhập đủ 12 tháng. Phần mềm không theo dõi việc nộp thực tế: nếu đơn vị khấu trừ khác số đã tính thì số hoàn thực tế cũng khác.
 
 **Số thuế nhỏ:** quy định miễn số phải nộp thêm từ 50.000 đồng trở xuống không ảnh hưởng tới bảng năm, vì bảng năm không có cột số phải nộp thêm.
 

@@ -112,7 +112,7 @@ test("bảng năm: đã nộp ít hơn phải nộp thì hoàn thuế để tr�
   assert.equal(less.paid, 0);
   assert.equal(less.actual, 5);
   assert.equal(less.refund, null);
-  assert.equal(tax.totals([less]).refund, 0);
+  assert.equal(tax.totals([less]).refund, null);
 });
 
 test("đổi thành phần giữa năm: gộp thành một người khi không trùng tháng", () => {
@@ -131,4 +131,17 @@ test("dòng tổng bỏ qua người thiếu số liệu và báo số người 
   const total = tax.totals(results);
   assert.equal(total.totalIncome, 40e6);
   assert.equal(total.missing, 1);
+});
+
+test("bảng năm: chưa đủ 12 tháng thì chưa có hoàn thuế", () => {
+  const r = tax.annual(yearOf([1, 2], { salary: 20e6 }), config2026, false);
+  assert.equal(r.paid, 450000);
+  assert.equal(r.refund, null);
+});
+
+test("bảng năm: dữ liệu cũ có người trùng tên trong một tháng thì không tính, tránh gộp nhầm", () => {
+  const [p] = App.peopleOfYear({ 1: { SQ: [person({ salary: 25e6 }), person({ salary: 25e6 })], CN: [] } });
+  const r = tax.annual(p, config2026);
+  assert.equal(r.complete, false);
+  assert.deepEqual([...r.repeated], [1]);
 });

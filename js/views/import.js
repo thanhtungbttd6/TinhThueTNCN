@@ -1,12 +1,12 @@
-/* Nhập bảng lương: chọn tháng, đọc file, kiểm tra rồi lưu. Danh sách đang kiểm tra (pending) và
-   danh sách đã lưu dùng chung một bảng, chỉ khác nơi ghi thay đổi. */
+/* Nhập bảng lương: chọn tháng, đọc file, kiểm tra, đối chiếu rồi lưu. Số liệu chỉ lấy từ file lương,
+   không sửa trong phần mềm; sai thì sửa file rồi nhập lại. */
 (function (App) {
   "use strict";
 
-  const { $, esc, icon, monthLabel, tax } = App;
+  const { $, esc, icon, monthLabel } = App;
 
   let month = null;
-  let pending = null; // { batch, columns, unnamed }: đã đọc từ file, chưa lưu
+  let pending = null; // { batch, columns, warnings, unverified }: đã đọc từ file, chưa lưu
   let replacing = false; // đang mở khung chọn file cho tháng đã có dữ liệu
   let filters;
 
@@ -26,34 +26,12 @@
         ["Đơn vị", c.unit ? quote([c.unit]) : "không có cột Đơn vị"],
       ];
       if (c.excluded.length)
-        lines.push(["Không cộng vào thu nhập chịu thuế", c.excluded.map((n) => `“${esc(n)}”`).join(", ")]);
+        lines.push(["Không tính thuế", c.excluded.map((n) => `“${esc(n)}”`).join(", ")]);
       return `<section><h4>Trang tính ${App.PAYROLL_SHEETS[type].sheet}</h4><dl>${lines
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
         .join("")}</dl></section>`;
     });
-    return `<details class="columns-note"><summary>${icon("columns")}Các cột đã lấy từ bảng lương</summary><div>${sheets.join("")}</div></details>`;
-  }
-
-  function warnings() {
-    const { SQ, CN } = pending.batch;
-    const list = [];
-    const incomplete = [...SQ, ...CN].filter((p) => tax.missingFields(p).length).length;
-    const duplicates = [...App.excel.duplicateNames(SQ), ...App.excel.duplicateNames(CN)];
-    if (pending.unnamed) {
-      list.push(
-        `${pending.unnamed} dòng không có họ tên, được đặt tên tạm theo STT. Quyết toán năm ghép các tháng theo họ tên nên chỉ dùng tên tạm để chạy thử.`,
-      );
-    }
-    if (incomplete)
-      list.push(`${incomplete} người thiếu số liệu, đánh dấu đỏ trong danh sách. Bấm biểu tượng bút để bổ sung.`);
-    if (duplicates.length) {
-      list.push(
-        `Trùng họ tên: ${duplicates.map(esc).join(", ")}. Khi quyết toán, người trùng tên bị gộp làm một; hãy thêm hậu tố a, b để phân biệt.`,
-      );
-    }
-    return list.length
-      ? `<div class="notice warn">${icon("warn")}<ul>${list.map((text) => `<li>${text}</li>`).join("")}</ul></div>`
-      : "";
+    return `<details class="columns-note"><summary>${icon("columns")}Xem các cột phần mềm đã lấy từ file lương</summary><div>${sheets.join("")}</div></details>`;
   }
 
   function headHtml() {
@@ -64,12 +42,13 @@
     if (pending) {
       return `<div><h2>${monthLabel(month)}: kiểm tra trước khi lưu</h2><p>${count} · ${esc(current.fileName)}</p></div>
         <div class="actions"><button type="button" class="btn ghost" data-act="discard">Bỏ file này</button>
-        <button type="button" class="btn primary" data-act="save">${icon("check")}Lưu ${monthLabel(month).toLowerCase()}</button></div>`;
+        <button type="button" class="btn primary" data-act="save">${icon("check")}Đối chiếu và lưu</button></div>`;
     }
     if (!current) return `<div><h2>${monthLabel(month)}</h2><p>Chưa có dữ liệu lương.</p></div>`;
     const when = current.importedAt ? ` · nhập ${new Date(current.importedAt).toLocaleString("vi-VN")}` : "";
     return `<div><h2>${monthLabel(month)}</h2><p>${count} · ${esc(current.fileName)}${when}</p></div>
-      <div class="actions"><button type="button" class="btn ghost" data-act="replace">${icon("upload")}Nhập lại</button>
+      <div class="actions"><button type="button" class="btn ghost" data-act="remove">${icon("trash")}Xóa tháng này</button>
+      <button type="button" class="btn ghost" data-act="replace">${icon("upload")}Nhập lại</button>
       <button type="button" class="btn primary" data-act="tax">${icon("receipt")}Xem thuế tháng</button></div>`;
   }
 
@@ -96,7 +75,7 @@
     $("#importDrop").hidden = !choosing;
     $("#importCancel").hidden = !replacing;
     $("#importList").hidden = !current || choosing;
-    $("#importNotes").innerHTML = pending ? warnings() + columnsNote() : "";
+    $("#importNotes").innerHTML = pending ? App.noticeList("warn", pending.warnings) + columnsNote() : "";
     if (current && !choosing) renderList();
   }
 
@@ -131,21 +110,33 @@
     const target = month;
     $("#importDrop").classList.add("busy");
     try {
-      const { SQ, CN, columns, unnamed } = await App.excel.readPayroll(file);
+      const payroll = await App.excel.readPayroll(file);
       if (target !== month) return; // đã chuyển sang tháng khác trong lúc đọc
+      const { errors, warnings, month: known } = App.excel.checkPayroll(payroll, { month, year: App.state.year });
+      if (errors.length) {
+        App.ask({
+          type: "error",
+          title: "Chưa nhập được file này",
+          text: `Hãy sửa các lỗi sau trong file “${file.name}” rồi chọn lại. Dữ liệu đang có không thay đổi.`,
+          body: App.noticeList("error", errors),
+        });
+        return;
+      }
+      const { SQ, CN, columns } = payroll;
       pending = {
         columns,
-        unnamed,
+        warnings,
+        unverified: !known,
         batch: { month: Number(month), fileName: file.name, importedAt: new Date().toISOString(), SQ, CN },
       };
       replacing = false;
       filters.reset();
       render();
-      App.toast(`Đã đọc ${SQ.length} SQ và ${CN.length} CN. Hãy kiểm tra rồi bấm Lưu.`, "info");
+      App.toast(`Đã đọc ${SQ.length} SQ và ${CN.length} CN. Hãy kiểm tra rồi bấm Đối chiếu và lưu.`, "info");
     } catch (error) {
       const friendly = error instanceof App.UserError;
       if (!friendly) console.error(error);
-      App.notify("error", "Chưa đọc được bảng lương", friendly ? error.message : App.excel.BAD_FILE);
+      App.notify("error", "Chưa nhập được file này", friendly ? error.message : App.excel.BAD_FILE);
     } finally {
       $("#importDrop").classList.remove("busy");
       $("#importFile").value = "";
@@ -171,58 +162,30 @@
   }
 
   async function save() {
-    const previous = saved();
-    if (previous) {
-      const yes = await App.ask({
-        type: "warn",
-        title: `Thay dữ liệu ${monthLabel(month)}?`,
-        text: `Tháng này đang có dữ liệu từ file “${previous.fileName}”. Dữ liệu cũ, kể cả các chỗ đã sửa tay, sẽ được thay bằng file mới.`,
-        ok: "Thay dữ liệu",
-        cancel: "Không thay",
-      });
-      if (!yes) return;
-    }
-    const data = pending.batch;
-    if (!(await App.state.commit(() => (App.state.months()[month] = data)))) return App.notifySaveFailed();
+    const { batch: data, warnings, unverified } = pending;
+    if (!(await App.reviewAndSave({ [month]: data }, { [month]: { warnings, unverified } }))) return;
     pending = null;
     render();
     App.toast(`Đã lưu ${monthLabel(month)}: ${data.SQ.length} SQ, ${data.CN.length} CN.`);
   }
 
-  /* Ghi thay đổi vào danh sách đang kiểm tra (chưa cần lưu) hoặc vào dữ liệu đã lưu. */
-  async function update(change) {
-    if (pending) change(pending.batch);
-    else if (!(await App.state.commit(() => change(saved())))) App.notifySaveFailed();
-    render();
-  }
-
-  async function onListClick(e) {
-    const button = e.target.closest("[data-act]");
-    if (!button) return;
-    const { act, type, index } = button.dataset;
-    const person = batch()[type][index];
-    if (act === "edit") {
-      const changes = await App.editPerson(person, `${monthLabel(month)} · ${type} · STT ${person.stt}`);
-      if (changes) await update((b) => Object.assign(b[type][index], changes));
-      return;
-    }
+  async function removeMonth() {
     const yes = await App.ask({
       type: "danger",
-      title: "Xóa khỏi danh sách?",
-      text: `“${person.name}” (${type}) sẽ bị xóa khỏi ${monthLabel(month)}.`,
+      title: `Xóa dữ liệu ${monthLabel(month).toLowerCase()}?`,
+      text: "Bảng lương của tháng này sẽ bị xóa khỏi phần mềm. File lương trên máy vẫn còn, có thể nhập lại.",
       ok: "Xóa",
       cancel: "Giữ lại",
     });
     if (!yes) return;
-    await update((b) => {
-      b[type].splice(index, 1);
-      if (!pending && !b.SQ.length && !b.CN.length) delete App.state.months()[month];
-    });
+    if (!(await App.state.commit(() => delete App.state.months()[month]))) App.notifySaveFailed();
+    render();
   }
 
   function onHeadClick(e) {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "save") save();
+    else if (act === "remove") removeMonth();
     else if (act === "tax") App.showView("monthly", month);
     else if (act === "discard") {
       pending = null;
@@ -255,7 +218,6 @@
       if (card) selectMonth(card.dataset.month);
     });
     $("#importHead").addEventListener("click", onHeadClick);
-    $("#importTable").addEventListener("click", onListClick);
     $("#importFile").addEventListener("change", (e) => readFile(e.target.files[0]));
     $("#importFolder").addEventListener("change", readFolder);
     $("#importCancel").addEventListener("click", () => {
@@ -274,6 +236,6 @@
 
   App.views = {
     ...App.views,
-    import: { title: "Nhập bảng lương", init, render, reset, canLeave, selectMonth },
+    import: { title: "Nhập bảng lương", init, render, reset, canLeave, selectMonth, hasUnsaved: () => !!pending },
   };
 })((window.TNCN = window.TNCN || {}));

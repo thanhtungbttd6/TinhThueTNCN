@@ -1,6 +1,6 @@
 /* Ứng dụng Windows: mở index.html trong cửa sổ riêng, không có thanh trình duyệt.
    Bản đóng gói đòi license key của đúng máy này trước khi mở. */
-const { app, BrowserWindow, Menu, ipcMain, session } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, session } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { isValid } = require("./license");
@@ -53,6 +53,17 @@ function createWindow() {
   });
   window.maximize();
   window.webContents.on("will-navigate", (event) => event.preventDefault());
+  window.webContents.on("will-prevent-unload", (event) => {
+    const choice = dialog.showMessageBoxSync(window, {
+      type: "warning",
+      title: "Còn thay đổi chưa lưu",
+      message: "Còn thay đổi chưa lưu. Đồng chí có chắc muốn thoát?",
+      buttons: ["Ở lại", "Thoát, không lưu"],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (choice === 1) event.preventDefault(); // bỏ qua yêu cầu giữ lại của trang, cho phép đóng
+  });
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 }
 

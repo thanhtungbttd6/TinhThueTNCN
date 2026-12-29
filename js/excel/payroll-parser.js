@@ -146,39 +146,66 @@
     return EXCEL_ERROR.test(name) || NOT_A_NAME.includes(textKey(name)) ? "" : name;
   }
 
+  /* Dòng "Cộng", "Tổng cộng" ở các cột đứng trước cột lương. Không nhầm với người họ Công. */
+  function isTotalRow(row, cols) {
+    if (Number(row[cols.stt.col]) > 0) return false;
+    return row.slice(0, cols.salary[0].col).some((value) => {
+      if (typeof value !== "string") return false;
+      const key = textKey(value);
+      return /^(tổng\s*)?cộng([\s:.]|$)/.test(key) || /^(tong\s*)?cong\s*:?$/.test(key) || /^c\s*ộ\s*n\s*g\s*:?$/.test(key);
+    });
+  }
+
+  /* Đọc danh sách từ dưới tiêu đề tới dòng "Cộng"; từ dòng "Cộng" trở xuống không lấy.
+     notes ghi lại mọi dòng bất thường để không ai bị bỏ sót mà không báo (số dòng tính như trong Excel). */
   function parsePeople(grid, type) {
     const config = App.PAYROLL_SHEETS[type];
     if (!grid) throw new UserError(`Không tìm thấy trang tính “${config.sheet}” trong file.`);
     const cols = detectColumns(grid, config);
     const people = [];
-    let unnamed = 0;
-    let ended = false; // đã gặp dòng "Cộng", phía dưới là bảng thống kê
+    const notes = { totalRow: null, nameless: [], noNumber: [], unknown: [], belowTotal: [], totals: [] };
     const usedAllowances = new Set();
 
     for (let i = HEADER_ROWS; i < grid.length; i++) {
-      const row = grid[i] || [];
-      const stt = Number(row[cols.stt.col]);
-      if (people.length && [cols.stt.col, cols.name.col].some((c) => fold(row[c]).startsWith("cong"))) ended = true;
-      if (!Number.isInteger(stt) || stt <= 0) continue;
-
+      const row = [...(grid[i] || [])];
+      const line = i + 1;
+      const number = /^\d+\.?$/.test(String(row[cols.stt.col] ?? "").trim()) ? parseInt(row[cols.stt.col], 10) : 0;
       const salary = readSum(row, cols.salary);
-      let name = readName(row[cols.name.col]);
+      const bonus = readSum(row, cols.bonus);
+      const hasMoney = salary !== 0 || bonus !== 0; // ô lỗi (null) cũng tính là có tiền
+      const name = readName(row[cols.name.col]);
+
+      if (notes.totalRow) {
+        if (number && name && salary > 0) notes.belowTotal.push({ row: line, name });
+        continue;
+      }
+      if (isTotalRow(row, cols)) {
+        notes.totalRow = line;
+        continue;
+      }
       if (!name) {
-        // Dòng có lương nhưng bỏ trống họ tên (ví dụ file mẫu đã xóa tên): đặt tên tạm theo STT để không bỏ sót.
-        if (ended || !isBlank(row[cols.name.col]) || !salary) continue;
-        name = `${type} số ${String(stt).padStart(3, "0")}`;
-        unnamed++;
+        const numbering = typeof row[cols.name.col] === "number" && row[cols.name.col] > 0; // dòng đánh số cột
+        if (hasMoney && !numbering) {
+          if (number) notes.nameless.push(line);
+          else if (salary || bonus) notes.unknown.push(line);
+        }
+        continue;
+      }
+      if (!number) {
+        if (!hasMoney) continue; // tên khối, tên đơn vị xen giữa danh sách
+        notes.noNumber.push({ row: line, name });
       }
 
       const dependents = readAmount(row[cols.dependents.col]);
       for (const h of cols.otherAllowances) if (readAmount(row[h.col]) > 0) usedAllowances.add(h);
       people.push({
-        stt,
+        stt: number || people.length + 1,
+        row: line,
         name,
         type,
         unit: readUnit(grid, i, cols.unit),
         salary,
-        bonus: readSum(row, cols.bonus),
+        bonus,
         otherIncome: 0,
         bhxh: readAmount(row[cols.bhxh.col]),
         bhyt: readAmount(row[cols.bhyt.col]),
@@ -188,10 +215,25 @@
       });
     }
 
+    // Đối chiếu với dòng "Cộng" của file; cho phép lệch dưới 1 đồng mỗi người do làm tròn.
+    if (notes.totalRow) {
+      const totalRow = grid[notes.totalRow - 1];
+      const compare = (label, headers, pick) => {
+        const values = headers.map((h) => totalRow[h.col]);
+        if (!headers.length || !values.every((v) => typeof v === "number")) return;
+        const file = values.reduce((a, b) => a + b, 0);
+        const sum = people.reduce((total, p) => total + (pick(p) || 0), 0);
+        if (Math.abs(file - sum) > Math.max(1, people.length)) notes.totals.push({ label, file, sum });
+      };
+      compare("lương, phụ cấp", cols.salary, (p) => p.salary);
+      compare("thưởng", cols.bonus, (p) => p.bonus);
+      compare("bảo hiểm", [cols.bhxh, cols.bhyt], (p) => (p.bhxh || 0) + (p.bhyt || 0));
+    }
+
     const text = (header) => (header ? header.text : null);
     return {
       people,
-      unnamed,
+      notes,
       columns: {
         name: text(cols.name),
         unit: text(cols.unit),
@@ -206,26 +248,38 @@
     };
   }
 
-  /* Đọc cả file: trả về hai danh sách SQ và CN cùng tên các cột đã nhận diện. */
+  /* Tên trang tính phải đúng từng chữ; chỉ rõ trang nào cần đổi tên. */
+  function sheetNameProblem(names, found) {
+    const missing = names.filter((name) => !found.includes(name));
+    if (!missing.length) return null;
+    const hints = missing.map((name) => {
+      const near = found.find((other) => !names.includes(other) && fold(other) === fold(name));
+      return near ? `đổi tên “${near}” thành “${name}”` : `thiếu trang tính “${name}”`;
+    });
+    return (
+      `Tên trang tính chưa đúng quy định: ${hints.join("; ")}. File lương bắt buộc có hai trang tính đặt tên đúng ` +
+      `${quoteList(names)}, đúng cả chữ hoa, chữ thường, không thừa dấu cách.`
+    );
+  }
+
+  /* Đọc cả file: hai danh sách SQ và CN, tên các cột đã nhận diện, tháng ghi trong file và các dòng bất thường. */
   async function readPayroll(file) {
     const sheets = await App.excel.readWorkbook(file);
     const names = App.TYPES.map((type) => App.PAYROLL_SHEETS[type].sheet);
-    if (names.some((name) => !sheets[name])) {
-      throw new UserError(
-        `Bảng lương chưa đúng mẫu: file cần có đủ hai trang tính tên ${quoteList(names)}. Vui lòng kiểm tra lại file đã chọn.`,
-      );
-    }
-    // Chữ ở các dòng đầu, thường có "BẢNG LƯƠNG THÁNG ... NĂM ...", để đoán tháng khi tên file không ghi.
-    const heading = sheets[names[0]].slice(0, HEADER_ROWS).flat();
-    const title = heading.filter((value) => typeof value === "string" && /\d/.test(value)).join(" ");
-    const result = { columns: {}, unnamed: 0, title };
+    const problem = sheetNameProblem(names, Object.keys(sheets));
+    if (problem) throw new UserError(problem);
+    const period = {
+      inName: App.excel.guessPeriod(file.name.replace(/\.xlsx?$/i, "")),
+      inFile: App.excel.readPeriod(sheets, names),
+    };
+    const result = { columns: {}, notes: {}, period };
     for (const type of App.TYPES) {
       const parsed = parsePeople(sheets[App.PAYROLL_SHEETS[type].sheet], type);
       result[type] = parsed.people;
       result.columns[type] = parsed.columns;
-      result.unnamed += parsed.unnamed;
+      result.notes[type] = parsed.notes;
     }
-    if (App.TYPES.every((type) => !result[type].length)) {
+    if (App.TYPES.every((type) => !result[type].length && !result.notes[type].nameless.length)) {
       throw new UserError(
         "Không tìm thấy danh sách Đồng chí trong bảng lương. Vui lòng kiểm tra đã chọn đúng file và đúng tháng chưa.",
       );
@@ -233,11 +287,5 @@
     return result;
   }
 
-  /* Họ tên xuất hiện nhiều hơn một lần trong cùng danh sách. */
-  function duplicateNames(people) {
-    const seen = new Set();
-    return people.filter((p) => seen.has(textKey(p.name)) || !seen.add(textKey(p.name))).map((p) => p.name);
-  }
-
-  App.excel = { ...App.excel, parsePeople, readPayroll, duplicateNames };
+  App.excel = { ...App.excel, parsePeople, readPayroll };
 })((window.TNCN = window.TNCN || {}));

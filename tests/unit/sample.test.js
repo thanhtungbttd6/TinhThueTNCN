@@ -10,7 +10,7 @@ test("dữ liệu mẫu: 11 tháng, không trùng tên, đủ số liệu", () =
   const config = App.defaultTaxConfig(2026);
   for (const batch of Object.values(months)) {
     const people = [...batch.SQ, ...batch.CN];
-    assert.equal(App.excel.duplicateNames(people).length, 0);
+    assert.equal(App.duplicateGroups(people).length, 0);
     for (const person of people) {
       assert.equal(App.tax.monthly(person, config).complete, true);
     }

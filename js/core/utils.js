@@ -22,6 +22,19 @@
       .replace(/\s+/g, " ")
       .trim();
   App.textKey = (value) => App.normalizeText(value).toLocaleLowerCase("vi");
+  /* Khóa để so họ tên. Coi là một: "Hoà" và "Hòa" (vị trí đặt dấu), chữ hoa và chữ thường, thừa dấu cách,
+     dấu chấm, ký tự ẩn, chữ "Ð" gõ nhầm bảng mã. Tên khác dấu ("Quý", "Quy") vẫn là hai tên. */
+  App.nameKey = (value) =>
+    App.normalizeText(String(value ?? "").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, "").replace(/[.,]/g, " "))
+      .toLocaleLowerCase("vi")
+      .replace(/ð/g, "đ")
+      .normalize("NFD")
+      .split(" ")
+      .map((word) => {
+        const tones = word.match(/[\u0300\u0301\u0303\u0309\u0323]/g) || [];
+        return word.replace(/[\u0300\u0301\u0303\u0309\u0323]/g, "") + tones.join("");
+      })
+      .join(" ");
   /* Bỏ dấu và ký tự đặc biệt, dùng để so tên cột. */
   App.fold = (value) =>
     String(value ?? "")

@@ -2,24 +2,14 @@
 (function (App) {
   "use strict";
 
-  const { icon, money, pad2, tax, textKey } = App;
-
-  /* So hai danh sách theo họ tên; người trùng tên được đếm đủ số lần xuất hiện. */
-  App.compareNames = function (before, after) {
-    const counts = new Map();
-    for (const p of before) counts.set(textKey(p.name), (counts.get(textKey(p.name)) || 0) + 1);
-    let arrived = 0;
-    for (const p of after) {
-      const left = counts.get(textKey(p.name)) || 0;
-      if (left) counts.set(textKey(p.name), left - 1);
-      else arrived++;
-    }
-    return { arrived, left: [...counts.values()].reduce((a, b) => a + b, 0) };
-  };
+  const { icon, money, pad2, tax } = App;
 
   function changeHtml(previous, batch) {
     if (!previous) return "";
-    const parts = App.TYPES.map((type) => ({ type, ...App.compareNames(previous[type], batch[type]) }))
+    const parts = App.TYPES.map((type) => {
+      const { arrived, left } = App.compareRoster(previous[type], batch[type]);
+      return { type, arrived: arrived.length, left: left.length };
+    })
       .filter((c) => c.arrived || c.left)
       .map(
         ({ type, arrived, left }) =>

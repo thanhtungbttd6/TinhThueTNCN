@@ -1,5 +1,22 @@
 # Lịch sử thay đổi
 
+## 1.2.0 (29/12/2026)
+
+### Nhập bảng lương
+- Chặn file và chỉ rõ chỗ phải sửa khi: sai tên trang tính `SQ-New`, `CN-New`; trùng họ tên trong cùng danh sách; có tiền mà thiếu họ tên; ô bị lỗi; sai tháng hoặc sai năm; tên file và nội dung ghi hai tháng khác nhau.
+- Trước khi lưu phải đối chiếu người mới có tên, người không còn tên theo từng danh sách SQ, CN và đánh dấu xác nhận. Áp dụng cả khi nhập cả thư mục.
+- Trùng họ tên ở SQ và CN được phép. Cùng tháng là hai người; khác tháng thì cán bộ chọn một người chuyển diện hay hai người khác nhau.
+- Tên khác cách đặt dấu ("Hoà", "Hòa"), chữ hoa, dấu cách được coi là một. Tên gần giống được nhắc để kiểm tra.
+- Dòng thiếu số thứ tự vẫn được nhập và được liệt kê. Từ dòng "Cộng" trở xuống không nhập; số cộng lệch với dòng "Cộng" thì cảnh báo.
+- Bỏ sửa, xóa từng người trong phần mềm. Số liệu chỉ lấy từ file lương. Có nút xóa cả tháng.
+
+### Báo cáo và hiển thị
+- Mọi file Excel có đơn vị cấp trên, đơn vị, Quốc hiệu, Tiêu ngữ, địa danh, ngày tháng, tên bảng và ba chữ ký. Phần mềm hỏi trước khi xuất và nhớ lại cho lần sau.
+- Xuất đúng danh sách đang lọc. Người chưa tính được thuế có ghi lý do.
+- Hoàn thuế chỉ hiện khi đã nhập đủ 12 tháng. Tổng quan có tổng hoàn thuế và các vấn đề cần xử lý.
+- Rời màn hình hoặc đóng phần mềm khi còn thay đổi chưa lưu thì hỏi lại.
+- Viết lại các chú thích cho dễ hiểu.
+
 ## 1.1.1 (29/12/2026)
 
 - Nhận cột thưởng ở cuối bảng lương với nhiều cách đặt tên: "Thưởng TT95", "Tiền thưởng", "TT95". Có cả cột chi tiết và cột tổng thì chỉ cộng cột chi tiết.

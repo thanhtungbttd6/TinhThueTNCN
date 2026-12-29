@@ -92,6 +92,29 @@ progress::-webkit-progress-value{background:var(--green-bright);border-radius:9p
 .folder-files small{display:block;color:var(--ink-3)}
 .folder-files .note{color:#8a5700}
 .folder-files .bad small{color:var(--coral)}
+.folder-files .bad>span{flex:none;color:var(--coral);font-weight:600}
+.folder-files [data-cross]{width:220px}
+
+/* ---------- Đối chiếu trước khi lưu ---------- */
+.review{max-height:50vh;margin-bottom:14px;overflow-y:auto}
+.review .notice{margin:10px 0}
+.review-month{margin-bottom:10px;padding:0 16px;border:1px solid var(--line);border-radius:12px}
+.review-month summary{display:flex;flex-wrap:wrap;gap:4px 10px;padding:11px 0;cursor:pointer}
+.review-month summary span{color:var(--ink-2)}
+.review-month summary small{margin-left:auto;color:var(--ink-2)}
+.review-month>.muted{padding-bottom:12px}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-bottom:14px}
+.roster section{min-width:0;padding:12px 14px;border-radius:10px;background:var(--bg)}
+.roster h4,.cross-title{font-size:14.5px}
+.roster h5{display:flex;justify-content:space-between;margin:10px 0 4px;font-size:13.5px}
+.roster ol{margin:0;padding-left:24px;font-size:14px}
+.roster li small{margin-left:6px;color:var(--ink-3)}
+.roster .arrived h5{color:var(--green)}
+.roster .left h5{color:var(--coral)}
+.roster p{margin:0;font-size:14px}
+.cross-title{margin-top:14px}
+.review .folder-files{margin-top:8px}
+@media (max-width:760px){.roster{grid-template-columns:1fr}}
 .folder-files select{flex:none;width:136px}
 #importList{display:flex;flex-direction:column;gap:14px}
 #importNotes{display:grid;gap:10px}

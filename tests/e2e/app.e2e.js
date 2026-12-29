@@ -10,10 +10,11 @@ const OUTPUT = path.join(__dirname, "output");
 const SAMPLE = path.join(__dirname, "../../du-lieu-mau");
 const INDEX = pathToFileURL(path.join(__dirname, "../../index.html")).href;
 
-/* Tạo bảng lương giả ngay trong trang bằng bộ ghi Excel của ứng dụng. */
-const makePayroll = (page, extra) =>
+/* Tạo bảng lương giả ngay trong trang bằng bộ ghi Excel của ứng dụng.
+   options: extra (tên thêm vào SQ), broken (một ô BHXH lỗi), title (dòng tiêu đề), sheet (tên trang tính SQ). */
+const makePayroll = (page, options = {}) =>
   page
-    .evaluate(async (extraPeople) => {
+    .evaluate(async ({ extra = [], broken = false, title = "BẢNG LƯƠNG THỬ", sheet: sqName = "SQ-New" }) => {
       const names = ["An", "Bình", "Cường", "Dũng", "Giang", "Hải", "Khánh", "Long", "Minh", "Nam", "Phúc", "Quân"];
       const sheet = (name, second, base, people) => ({
         name,
@@ -21,7 +22,7 @@ const makePayroll = (page, extra) =>
         freeze: "C5",
         merges: ["A1:L1"],
         rows: [
-          ["BẢNG LƯƠNG THỬ"],
+          [title],
           [],
           [],
           [
@@ -51,18 +52,19 @@ const makePayroll = (page, extra) =>
               "",
               i % 4 ? "" : "1.500.000",
               pay * 0.08,
-              i === 5 ? "#REF!" : "",
+              broken && i === 5 ? "#REF!" : "",
               i % 3,
             ];
           }),
+          ["Cộng"],
         ].map((cells) => ({ cells, style: "text" })),
       });
       const blob = window.TNCN.excel.buildWorkbook([
         sheet(
-          "SQ-New",
+          sqName,
           "P.cấp chức vụ",
           14e6,
-          [...names, ...extraPeople].map((n) => `Nguyễn Thử ${n}`),
+          [...names, ...extra].map((n) => `Nguyễn Thử ${n}`),
         ),
         sheet(
           "CN-New",
@@ -72,7 +74,7 @@ const makePayroll = (page, extra) =>
         ),
       ]);
       return [...new Uint8Array(await blob.arrayBuffer())];
-    }, extra)
+    }, options)
     .then((bytes) => Buffer.from(bytes));
 
 async function main() {
@@ -106,7 +108,53 @@ async function main() {
     await page.setInputFiles("#importFile", file);
     await page.waitForSelector("[data-act=save]");
   };
-  const xlsx = (buffer) => ({ name: "bang-luong-thu.xlsx", mimeType: "application/octet-stream", buffer });
+  const xlsx = (buffer, name = "bang-luong-thu.xlsx") => ({ name, mimeType: "application/octet-stream", buffer });
+  /* Chọn file cho tháng rồi chờ thông báo chặn. */
+  const expectBlocked = async (month, file, pattern) => {
+    await go("import");
+    await page.click(`#importMonths [data-month="${month}"]`);
+    await page.setInputFiles("#importFile", file);
+    await expectText("#dialog", pattern);
+    await page.click("#dialogOk");
+    assert.equal(await page.locator("[data-act=save]").count(), 0);
+  };
+  /* Đánh dấu mọi ô xác nhận trong bảng đối chiếu rồi đồng ý lưu. */
+  const approve = async () => {
+    await page.waitForSelector("#dialogBody [data-agree]");
+    for (const box of await page.locator("#dialogBody [data-agree]").all()) await box.check();
+    await page.click("#dialogOk");
+    await page.waitForSelector("#dialog", { state: "hidden" });
+  };
+  const fillReport = async () => {
+    await page.waitForSelector("#report-parent");
+    for (const [id, value] of Object.entries({
+      parent: "Đơn vị cấp trên thử",
+      unit: "Đơn vị thử",
+      place: "Địa danh thử",
+      date: "2026-03-05",
+      title0: "Người lập biểu",
+      title1: "Phụ trách tài chính",
+      title2: "Chỉ huy đơn vị",
+      rank0: "Thượng úy",
+      name0: "Người Thử Một",
+      rank1: "Thiếu tá",
+      name1: "Người Thử Hai",
+      rank2: "Thượng tá",
+      name2: "Người Thử Ba",
+    }))
+      await page.fill(`#report-${id}`, value);
+  };
+  const exportFile = async (button) => {
+    await page.click(button);
+    await fillReport();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#dialogOk")]);
+    const file = path.join(OUTPUT, download.suggestedFilename());
+    await download.saveAs(file);
+    return page.evaluate(
+      async (bytes) => window.TNCN.excel.readWorkbook(new Blob([new Uint8Array(bytes)])),
+      [...fs.readFileSync(file)],
+    );
+  };
 
   await step("màn hình chào, font và năm trống", async () => {
     await page.goto(INDEX);
@@ -121,26 +169,38 @@ async function main() {
     await expectText("#statMonths", /^0\/12$/);
   });
 
-  await step("nhập bảng lương, cảnh báo thiếu số liệu và bổ sung", async () => {
-    await importMonth(1, xlsx(await makePayroll(page, [])));
-    await expectText("#importNotes", /2 người thiếu số liệu/);
+  await step("chặn file sai: tên trang tính, trùng tên, ô lỗi, sai tháng", async () => {
+    await expectBlocked(1, xlsx(await makePayroll(page, { sheet: "SQ-new" })), /đổi tên “SQ-new” thành “SQ-New”/);
+    await expectBlocked(1, xlsx(await makePayroll(page, { extra: ["Bình"] })), /Nguyễn Thử Bình” có ở 2 dòng/);
+    await expectBlocked(1, xlsx(await makePayroll(page, { broken: true })), /ô bị lỗi hoặc không phải là số/);
+    await expectBlocked(1, xlsx(await makePayroll(page), "Luong T2-2026.xlsx"), /tháng 2, không phải tháng 1/);
+    await page.setInputFiles("#importFile", xlsx(await makePayroll(page, { title: "BẢNG LƯƠNG THÁNG 05 NĂM 2025" })));
+    await expectText("#dialog", /năm 2025/);
+    await shot("02-chan-file-sai");
+    await page.click("#dialogOk");
+  });
+
+  await step("nhập bảng lương: đối chiếu người mới về, chuyển đi rồi mới lưu", async () => {
+    await importMonth(1, xlsx(await makePayroll(page, { extra: ["Tùng"] })));
     await expectText("#importNotes", /Thâm niên/);
+    assert.equal(await page.locator("#importTable button").count(), 0); // không sửa số liệu trong phần mềm
     await shot("02-kiem-tra");
-    await page.click('#importTable [data-act=edit][data-type=SQ][data-index="5"]');
-    await shot("03-sua");
-    await page.click("#dialogOk");
-    await expectText("#dialogError", /BHXH, BHYT/);
-    await page.fill("#edit-insurance", "1800000");
-    await page.click("#dialogOk");
-    await expectText("#importNotes", /1 người thiếu số liệu/);
     await page.click("[data-act=save]");
-    await importMonth(2, xlsx(await makePayroll(page, ["Sơn"])));
+    await expectText("#dialogBody", /không ghi tháng/);
+    await page.click("#dialogOk");
+    await expectText("#dialogError", /đánh dấu vào ô xác nhận/);
+    await approve();
+    await importMonth(2, xlsx(await makePayroll(page, { extra: ["Sơn"] }), "Luong T2-2026.xlsx"));
     await page.click("[data-act=save]");
+    await expectText("#dialogBody .arrived", /Nguyễn Thử Sơn/);
+    await expectText("#dialogBody .left", /Nguyễn Thử Tùng/);
+    await shot("03-doi-chieu");
+    await approve();
     await expectText('#importMonths [data-month="2"]', /SQ \+1/);
   });
 
   await step("rời màn hình khi chưa lưu thì hỏi lại", async () => {
-    await importMonth(3, xlsx(await makePayroll(page, [])));
+    await importMonth(3, xlsx(await makePayroll(page)));
     await go("home");
     await page.click("#dialogCancel");
     assert.ok(await page.isVisible("[data-act=save]"));
@@ -189,9 +249,9 @@ async function main() {
 
   await step("lọc theo thành phần, đơn vị, họ tên", async () => {
     const rows = () => page.locator("#monthlyTable tr[data-row]").count();
-    assert.equal(await rows(), 24);
+    assert.equal(await rows(), 25);
     await page.click("#monthlyFilters [data-type=SQ]");
-    assert.equal(await rows(), 12);
+    assert.equal(await rows(), 13);
     await page.click("#monthlyFilters .field-btn");
     await page.uncheck("#monthlyFilters .unit-list input >> nth=0");
     await page.click("#monthlyFilters [data-apply]");
@@ -200,27 +260,50 @@ async function main() {
     assert.equal(await rows(), 1);
   });
 
-  await step("xuất Excel tháng và năm rồi đọc lại được", async () => {
-    for (const [view, button, sheets] of [
-      ["monthly", "#monthlyFilters [data-export]", ["SQ", "CN", "Tổng"]],
-      ["annual", "#annualFilters [data-export]", ["SQ", "CN", "Tổng"]],
-      ["people", "#peopleFilters [data-export]", ["Năm 2026"]],
+  await step("xuất Excel: hỏi thông tin báo cáo, đúng thể thức và theo bộ lọc", async () => {
+    await page.click("#monthlyFilters [data-export]"); // đang lọc còn 1 người
+    await expectText("#dialogBody", /Sẽ xuất 1 Đồng chí, chỉ gồm danh sách đang lọc/);
+    await page.click("#dialogOk");
+    await expectText("#dialogError", /Đơn vị cấp trên/);
+    await fillReport();
+    await shot("07-thong-tin-bao-cao");
+    await page.click("#dialogCancel");
+    const one = await exportFile("#monthlyFilters [data-export]");
+    assert.deepEqual(Object.keys(one), ["SQ"]);
+    const text = one.SQ.flat().filter(Boolean).join("|");
+    for (const part of [
+      "ĐƠN VỊ CẤP TRÊN THỬ",
+      "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+      "Địa danh thử, ngày 05 tháng 3 năm 2026",
+      "BẢNG TÍNH THUẾ THU NHẬP CÁ NHÂN",
+      "Tháng 01 năm 2026",
+      "NGƯỜI LẬP BIỂU",
+      "Thượng tá Người Thử Ba",
+      "Danh sách lọc theo",
+    ])
+      assert.ok(text.includes(part), part);
+    for (const [view, sheets] of [
+      ["annual", ["SQ", "CN", "Tổng"]],
+      ["people", ["Danh sách"]],
     ]) {
       await go(view);
-      const [download] = await Promise.all([page.waitForEvent("download"), page.click(button)]);
-      const file = path.join(OUTPUT, download.suggestedFilename());
-      await download.saveAs(file);
-      const names = await page.evaluate(
-        async (bytes) => {
-          const result = await window.TNCN.excel.readWorkbook(new Blob([new Uint8Array(bytes)]));
-          return Object.keys(result);
-        },
-        [...fs.readFileSync(file)],
-      );
-      assert.deepEqual(names, sheets);
+      assert.deepEqual(Object.keys(await exportFile(`#${view}Filters [data-export]`)), sheets);
       await shot(`07-${view}`);
       await noSideScroll();
     }
+  });
+
+  await step("rời Cấu hình khi chưa lưu thì hỏi lại", async () => {
+    await go("settings");
+    await page.fill("#set-self", "20.000.000");
+    await go("home");
+    await expectText("#dialogTitle", /Cấu hình chưa được lưu/);
+    await page.click("#dialogCancel");
+    assert.ok(await page.isVisible("#view-settings"));
+    await go("home");
+    await page.click("#dialogOk");
+    await go("settings");
+    assert.equal(await page.inputValue("#set-self"), "15.500.000");
   });
 
   await step("cấu hình: đổi mức giảm trừ, sao lưu, xóa hết rồi khôi phục", async () => {
@@ -266,6 +349,7 @@ async function main() {
       console.log(`  ${(await page.locator("#importTable .total").allInnerTexts()).join("\n  ")}`);
       console.log(`  ${await page.textContent("#importNotes")}`);
       await page.click("[data-act=save]");
+      await approve();
       await page.click("[data-act=tax]");
       console.log(`  ${(await page.locator("#monthlyTable .total").allInnerTexts()).join("\n  ")}`);
     });
@@ -286,7 +370,7 @@ async function main() {
     assert.ok(rows.some(([, , refund]) => Number(refund) > 0));
   };
 
-  await step("nhập cả thư mục: đoán tháng, giữ tháng đã có, chặn trùng tháng", async () => {
+  await step("nhập cả thư mục: nhận tháng, giữ tháng đã có, đối chiếu một lần", async () => {
     await go("home");
     await go("import");
     const selects = page.locator("#dialogBody select");
@@ -296,13 +380,14 @@ async function main() {
     const chosen = () => selects.evaluateAll((list) => list.map((el) => Number(el.value)).sort((a, b) => a - b));
     assert.deepEqual(await chosen(), [0, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     await shot("13-nhap-thu-muc");
-    await page.locator("#dialogBody select").last().selectOption("3");
-    await page.click("#dialogOk");
-    await expectText("#dialogError", /Tháng 0?3 đang được chọn cho nhiều file/);
     await page.check("#folderReplace");
     assert.deepEqual(await chosen(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    await expectText("#dialogBody", /sẽ bị thay/);
+    await expectText("#dialogBody", /sẽ được thay/);
     await page.click("#dialogOk");
+    await expectText("#dialogTitle", /Đối chiếu trước khi lưu 12 tháng/);
+    await expectText("#dialogBody", /Cùng họ tên nhưng tháng thì ở SQ/);
+    await shot("13-doi-chieu-thu-muc");
+    await approve();
     await expectText("#toasts", /Đã lưu 12 tháng/);
     await shot("13-da-nhap-thu-muc");
     await go("home");
@@ -313,22 +398,26 @@ async function main() {
     const folder = path.join(OUTPUT, "thu-muc-luong");
     fs.rmSync(folder, { recursive: true, force: true });
     fs.mkdirSync(path.join(folder, "phu"), { recursive: true });
-    const payroll = await makePayroll(page, []);
+    const payroll = await makePayroll(page);
     fs.writeFileSync(path.join(folder, "~$Luong T1.xlsx"), "tam");
     fs.writeFileSync(path.join(folder, "Luong T2.xlsx"), "hong");
     fs.writeFileSync(path.join(folder, "Luong T4-2025.xlsx"), payroll);
     fs.writeFileSync(path.join(folder, "phu", "Bang luong <b>moi<b>.xlsx"), payroll);
+    fs.writeFileSync(path.join(folder, "Bang luong khac.xlsx"), payroll);
     await go("import");
     await page.setInputFiles("#importFolder", folder);
     await page.waitForSelector(".folder-files");
-    assert.equal(await page.locator(".folder-files li").count(), 3);
-    assert.equal(await page.locator(".folder-files .bad").count(), 1);
-    await expectText(".folder-files", /File ghi năm 2025/);
-    await expectText(".folder-files", /Không rõ tháng, hãy chọn/);
+    assert.equal(await page.locator(".folder-files li").count(), 4);
+    assert.equal(await page.locator(".folder-files .bad").count(), 2);
+    await expectText(".folder-files", /Tên file ghi năm 2025/);
+    await expectText(".folder-files", /File không ghi tháng/);
     await expectText(".folder-files", /<b>moi<b>.xlsxTrong thư mục phu/);
     await shot("14-thu-muc-co-loi");
     await page.click("#dialogOk");
     await expectText("#dialogError", /Chưa chọn tháng cho file nào/);
+    for (const select of await page.locator("#dialogBody select").all()) await select.selectOption("3");
+    await page.click("#dialogOk");
+    await expectText("#dialogError", /Tháng 03 đang được chọn cho nhiều file/);
     await page.click("#dialogCancel");
     await go("home");
     await expectText("#statMonths", /^12\/12$/);
@@ -339,32 +428,31 @@ async function main() {
     await page.setInputFiles("#restore", path.join(SAMPLE, "Du_lieu_mau_2026_11_thang.json"));
     await page.click("#dialogOk");
     await expectText("#statMonths", /^11\/12$/);
+    await expectText("#statRefund", /^–$/);
     await shot("09-mau-11-thang");
     await importMonth(12, path.join(SAMPLE, "Luong_thang_12_2026.xlsx"));
-    assert.doesNotMatch(await page.textContent("#importNotes"), /thiếu số liệu/);
+    assert.equal(await page.locator("#importNotes .notice").count(), 0);
     await shot("10-mau-thang-12");
     await page.click("[data-act=save]");
+    await approve();
     await expectText('#importMonths [data-month="12"]', /SQ/);
     await go("home");
     await expectText("#statMonths", /^12\/12$/);
+    await expectText("#statRefund", /^5\.722\.280 đ$/);
+    await expectText("#homeStart", /Xem quyết toán năm/);
+    await shot("10-tong-quan");
     await go("annual");
     assert.ok(await page.isHidden("#annualNotice"));
     await checkRefund();
     await shot("11-mau-quyet-toan");
     await page.click('#annualTable tr[data-row="0"]');
-    await expectText("#annualTable .detail", /Phải nộp cả năm.*Đã nộp \(tổng thuế các tháng\).*Hoàn thuế/s);
+    await expectText("#annualTable .detail", /Phải nộp cả năm.*Đã nộp \(cộng các tháng\).*Hoàn thuế/s);
     await page.click('#annualTable tr[data-row="0"]');
     await page.click("#annualFilters [data-layout=full]");
     await checkRefund();
     await shot("11-mau-du-18-cot");
     await page.click("#annualFilters [data-layout=compact]");
-    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#annualFilters [data-export]")]);
-    const file = path.join(OUTPUT, "quyet-toan-mau.xlsx");
-    await download.saveAs(file);
-    const cells = await page.evaluate(
-      async (bytes) => (await window.TNCN.excel.readWorkbook(new Blob([new Uint8Array(bytes)])))["Tổng"].flat(),
-      [...fs.readFileSync(file)],
-    );
+    const cells = (await exportFile("#annualFilters [data-export]"))["Tổng"].flat();
     assert.ok(cells.includes("Hoàn thuế") && cells.includes("18=17-16"));
     assert.ok(!cells.includes("Tiền thuế còn phải nộp"));
     await page.setViewportSize({ width: 800, height: 800 });

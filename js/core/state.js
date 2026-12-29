@@ -2,7 +2,7 @@
 (function (App) {
   "use strict";
 
-  const { isNil, textKey, normalizeText } = App;
+  const { isNil, nameKey, normalizeText } = App;
   const YEAR = /^20\d{2}$/;
   const MONTH = /^(?:[1-9]|1[0-2])$/;
 
@@ -10,9 +10,27 @@
     year,
     taxConfigs: { [year]: App.defaultTaxConfig(year) },
     dataByYear: { [year]: {} },
+    separateNames: {}, // theo năm: khóa họ tên có ở cả SQ và CN, đã xác nhận là hai người khác nhau
+    report: App.sanitizeReport(null),
   });
 
-  let state = createState();
+  /* Thông tin đầu trang và chữ ký của các file Excel, do người dùng nhập và được nhớ cho lần sau. */
+  App.sanitizeReport = function (source) {
+    const text = (value) => normalizeText(value).slice(0, 120);
+    const signers = Array.isArray(source?.signers) ? source.signers : [];
+    return {
+      parent: text(source?.parent),
+      unit: text(source?.unit),
+      place: text(source?.place),
+      signers: [0, 1, 2].map((i) => ({
+        title: text(signers[i]?.title),
+        rank: text(signers[i]?.rank),
+        name: text(signers[i]?.name),
+      })),
+    };
+  };
+
+  let state;
 
   /* ---------- Làm sạch dữ liệu đọc từ máy hoặc từ bản sao lưu ---------- */
   const numberOrNull = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
@@ -87,8 +105,14 @@
     for (const [y, months] of Object.entries(dataByYear)) {
       if (YEAR.test(y)) result.dataByYear[y] = sanitizeMonths(months);
     }
+    for (const [y, keys] of Object.entries(source.separateNames || {})) {
+      if (YEAR.test(y) && Array.isArray(keys)) result.separateNames[y] = keys.filter((k) => typeof k === "string");
+    }
+    result.report = App.sanitizeReport(source.report);
     return result;
   };
+
+  state = createState();
 
   /* ---------- Truy cập ---------- */
   App.state = {
@@ -101,6 +125,16 @@
       state.taxConfigs[state.year] || (state.taxConfigs[state.year] = App.defaultTaxConfig(state.year)),
     setTaxConfig(config) {
       state.taxConfigs[state.year] = config;
+    },
+    separateNames: () => state.separateNames[state.year] || [],
+    setSeparateNames(keys) {
+      state.separateNames[state.year] = keys;
+    },
+    get report() {
+      return state.report;
+    },
+    setReport(report) {
+      state.report = App.sanitizeReport(report);
     },
     selectYear(year) {
       state.year = Number(year);
@@ -133,21 +167,22 @@
 
   /* ---------- Danh sách người trong năm ---------- */
   /* Mỗi người nhận diện theo thành phần + họ tên. Người đổi thành phần giữa năm (CN sang SQ hoặc ngược lại)
-     được gộp làm một khi trùng họ tên và không có tháng nào xuất hiện ở cả hai danh sách. */
-  App.peopleOfYear = function (months = App.state.months()) {
+     được gộp làm một khi trùng họ tên, không có tháng nào nằm ở cả hai danh sách và cán bộ không xác nhận
+     đó là hai người khác nhau (separate). */
+  App.peopleOfYear = function (months = App.state.months(), separate = App.state.separateNames()) {
     const map = new Map();
     for (const [month, batch] of Object.entries(months)) {
       for (const type of App.TYPES) {
         for (const person of batch[type]) {
-          const key = `${type}|${textKey(person.name)}`;
+          const key = `${type}|${nameKey(person.name)}`;
           if (!map.has(key)) map.set(key, { key, type, name: person.name, records: [] });
           map.get(key).records.push({ ...person, month: Number(month) });
         }
       }
     }
     for (const sq of [...map.values()].filter((p) => p.type === "SQ")) {
-      const cn = map.get(`CN|${textKey(sq.name)}`);
-      if (!cn) continue;
+      const cn = map.get(`CN|${nameKey(sq.name)}`);
+      if (!cn || separate.includes(nameKey(sq.name))) continue;
       const sqMonths = new Set(sq.records.map((r) => r.month));
       if (cn.records.some((r) => sqMonths.has(r.month))) continue;
       const lastOf = (p) => Math.max(...p.records.map((r) => r.month));

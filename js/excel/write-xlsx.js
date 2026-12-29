@@ -78,7 +78,16 @@
   /* ---------- Kiểu ô ---------- */
   const font = (size, extra = "") =>
     `<font>${extra}<sz val="${size}"/><name val="Times New Roman"/><family val="1"/></font>`;
-  const FONTS = { normal: font(12), bold: font(12, "<b/>"), title: font(15, "<b/>"), note: font(11, "<i/>") };
+  const FONTS = {
+    normal: font(12),
+    bold: font(12, "<b/>"),
+    title: font(15, "<b/>"),
+    note: font(11, "<i/>"),
+    letter: font(13),
+    letterBold: font(13, "<b/>"),
+    letterLine: font(13, "<b/><u/>"),
+    letterItalic: font(13, "<i/>"),
+  };
   const FONT_NAMES = Object.keys(FONTS);
   const NUMBER_FORMAT = { general: 0, integer: 3, percent: 10 };
 
@@ -93,6 +102,12 @@
     boldNumber: { font: "bold", align: "right", format: "integer" },
     title: { font: "title", align: "center", plain: true },
     note: { font: "note", align: "left", plain: true },
+    noteRight: { font: "note", align: "right", plain: true },
+    plain: { font: "normal", align: "left", plain: true },
+    letter: { font: "letter", align: "center", plain: true },
+    letterBold: { font: "letterBold", align: "center", plain: true },
+    letterLine: { font: "letterLine", align: "center", plain: true },
+    letterItalic: { font: "letterItalic", align: "center", plain: true },
   };
   const STYLE_NAMES = Object.keys(STYLES);
 
@@ -132,7 +147,8 @@
     return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${App.esc(value)}</t></is></c>`;
   }
 
-  /* sheet: { name, widths, rows: [{ cells, style, height }], merges, freeze: "C5" }
+  /* sheet: { name, widths, rows: [{ cells, style, height }], merges, freeze: "C5" (không bắt buộc),
+     repeat: [dòng đầu, dòng cuối] của tiêu đề bảng, in lại ở mọi trang (không bắt buộc) }
      style là tên kiểu dùng cho cả dòng, hoặc mảng tên kiểu theo từng cột. */
   function sheetXml(sheet) {
     const rows = sheet.rows.map((row, r) => {
@@ -143,11 +159,12 @@
       return `<row r="${r + 1}"${height}>${cells.join("")}</row>`;
     });
     const cols = sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`);
-    const [, freezeCol, freezeRow] = /^([A-Z]+)(\d+)$/.exec(sheet.freeze);
-    const pane =
-      `<pane xSplit="${freezeCol.charCodeAt(0) - 65}" ySplit="${freezeRow - 1}" topLeftCell="${sheet.freeze}" ` +
-      'activePane="bottomRight" state="frozen"/>' +
-      `<selection pane="bottomRight" activeCell="${sheet.freeze}" sqref="${sheet.freeze}"/>`;
+    const [, freezeCol, freezeRow] = /^([A-Z]+)(\d+)$/.exec(sheet.freeze || "") || [];
+    const pane = !freezeCol
+      ? ""
+      : `<pane xSplit="${freezeCol.charCodeAt(0) - 65}" ySplit="${freezeRow - 1}" topLeftCell="${sheet.freeze}" ` +
+        'activePane="bottomRight" state="frozen"/>' +
+        `<selection pane="bottomRight" activeCell="${sheet.freeze}" sqref="${sheet.freeze}"/>`;
     return (
       `${XML_HEAD}<worksheet xmlns="${NS_MAIN}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>` +
       `<dimension ref="A1:${columnName(sheet.widths.length)}${rows.length}"/>` +
@@ -155,8 +172,19 @@
       `<sheetFormatPr defaultRowHeight="21"/><cols>${cols.join("")}</cols><sheetData>${rows.join("")}</sheetData>` +
       `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` +
       '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
-      '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'
+      '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+      '<headerFooter differentFirst="1"><oddHeader>&amp;C&amp;P</oddHeader></headerFooter></worksheet>'
     );
+  }
+
+  /* Tiêu đề bảng được in lại ở đầu mỗi trang giấy. */
+  function printTitles(sheets) {
+    const names = sheets.map(({ name, repeat }, i) =>
+      repeat
+        ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${App.esc(`'${name}'!$${repeat[0]}:$${repeat[1]}`)}</definedName>`
+        : "",
+    );
+    return names.some(Boolean) ? `<definedNames>${names.join("")}</definedNames>` : "";
   }
 
   function buildWorkbook(sheets) {
@@ -179,7 +207,9 @@
       "xl/workbook.xml":
         `${XML_HEAD}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><sheets>` +
         sheets.map((s, i) => `<sheet name="${App.esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") +
-        "</sheets></workbook>",
+        "</sheets>" +
+        printTitles(sheets) +
+        "</workbook>",
       "xl/_rels/workbook.xml.rels": relations([
         ...sheets.map((_, i) => relation(i + 1, "worksheet", `worksheets/sheet${i + 1}.xml`)),
         relation(sheets.length + 1, "styles", "styles.xml"),
@@ -190,5 +220,5 @@
     return zip(files);
   }
 
-  App.excel = { ...App.excel, buildWorkbook };
+  App.excel = { ...App.excel, columnName, buildWorkbook };
 })((window.TNCN = window.TNCN || {}));

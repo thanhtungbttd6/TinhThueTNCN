@@ -58,7 +58,7 @@
   }
 
   /* ---------- Hộp thoại ---------- */
-  const ICON_OF = { success: "success", info: "info", warn: "warn", error: "error", danger: "trash", edit: "edit" };
+  const ICON_OF = { success: "success", info: "info", warn: "warn", error: "error", danger: "trash", edit: "edit", review: "users" };
   let current = null;
 
   /* Trả về true nếu bấm nút chính. body là HTML đã an toàn; validate trả về chuỗi lỗi hoặc null. */
@@ -66,6 +66,7 @@
     if (current) close(false);
     return new Promise((resolve) => {
       current = { resolve, validate, opener: document.activeElement };
+      $("#toasts").replaceChildren(); // thông báo cũ không được che nút của hộp thoại
       $("#dialogBox").className = `dialog t-${type}`;
       $("#dialogIcon").innerHTML = icon(ICON_OF[type]);
       $("#dialogTitle").textContent = title;
@@ -82,7 +83,7 @@
       cancelButton.hidden = !cancel;
       if (onOpen) onOpen();
       $("#dialog").hidden = false;
-      const first = $("#dialogBody input");
+      const first = type === "edit" && $("#dialogBody input");
       (first || (type === "danger" ? cancelButton : okButton)).focus();
       playSound(type);
     });

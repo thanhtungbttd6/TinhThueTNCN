@@ -20,11 +20,13 @@
 <script defer src="js/core/utils.js"></script>
 <script defer src="js/core/storage.js"></script>
 <script defer src="js/core/state.js"></script>
+<script defer src="js/core/roster.js"></script>
 <script defer src="js/tax/calculator.js"></script>
 <script defer src="js/excel/read-xlsx.js"></script>
 <script defer src="js/excel/read-xls.js"></script>
 <script defer src="js/excel/payroll-parser.js"></script>
 <script defer src="js/excel/period.js"></script>
+<script defer src="js/excel/payroll-check.js"></script>
 <script defer src="js/excel/write-xlsx.js"></script>
 <script defer src="js/excel/reports.js"></script>
 <script defer src="js/ui/icons.js"></script>
@@ -34,7 +36,8 @@
 <script defer src="js/ui/top-scroll.js"></script>
 <script defer src="js/ui/tables.js"></script>
 <script defer src="js/ui/month-grid.js"></script>
-<script defer src="js/ui/edit-person.js"></script>
+<script defer src="js/ui/review-import.js"></script>
+<script defer src="js/ui/report-form.js"></script>
 <script defer src="js/ui/folder-import.js"></script>
 <script defer src="js/views/welcome.js"></script>
 <script defer src="js/views/home.js"></script>
@@ -107,15 +110,16 @@
     <section class="view" id="view-home" hidden>
       <div class="hero">
         <div><h2>Từ bảng lương đến quyết toán thuế</h2>
-        <p>Nhập đủ 12 tháng để có kết quả quyết toán cả năm.</p>
+        <p id="homeText"></p>
         <button type="button" class="btn sun" id="homeStart" data-go="import"></button></div>
         <img src="assets/logo.svg" alt="" width="132" height="132">
       </div>
+      <div id="homeProblems"></div>
       <div class="stats">
         <article class="stat green"><svg class="ic"><use href="#i-calendar"/></svg><div><small>Tháng đã nhập</small><b id="statMonths"></b></div></article>
-        <article class="stat blue"><svg class="ic"><use href="#i-users"/></svg><div><small>Sĩ quan</small><b id="statSQ"></b></div></article>
-        <article class="stat coral"><svg class="ic"><use href="#i-users"/></svg><div><small>Quân nhân chuyên nghiệp</small><b id="statCN"></b></div></article>
+        <article class="stat blue"><svg class="ic"><use href="#i-users"/></svg><div><small>Sĩ quan, quân nhân chuyên nghiệp</small><b><span id="statSQ"></span> SQ · <span id="statCN"></span> CN</b></div></article>
         <article class="stat amber"><svg class="ic"><use href="#i-wallet"/></svg><div><small id="statTaxNote"></small><b id="statTax"></b></div></article>
+        <article class="stat coral"><svg class="ic"><use href="#i-restore"/></svg><div><small id="statRefundNote"></small><b id="statRefund"></b></div></article>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Tiến độ nhập bảng lương</h3><progress id="homeProgress" max="12" value="0"></progress></div>
@@ -124,17 +128,17 @@
     </section>
 
     <section class="view" id="view-import" hidden>
-      <div class="section-head"><p>Chọn từng tháng để nhập một file, hoặc nhập cùng lúc cả thư mục có bảng lương của nhiều tháng.</p>
+      <div class="section-head"><p>Bấm vào một tháng để nhập bảng lương tháng đó, hoặc nhập cùng lúc cả thư mục. Số liệu sai thì sửa trong file lương rồi nhập lại.</p>
         <label class="btn primary file" id="importFolderButton"><input type="file" id="importFolder" webkitdirectory multiple><svg class="ic"><use href="#i-upload"/></svg><span>Nhập cả thư mục</span></label></div>
       <div class="months" id="importMonths"></div>
-      <p class="muted"><b>SQ</b>, <b>CN</b>: số sĩ quan, quân nhân chuyên nghiệp trong bảng lương. <b>+</b> là người mới có tên, <b>−</b> là người không còn tên so với tháng trước. Số tiền là tổng lương, phụ cấp, thưởng và thu nhập khác chịu thuế của cả danh sách, chưa trừ khoản nào.</p>
+      <p class="muted"><b>SQ</b> là sĩ quan, <b>CN</b> là quân nhân chuyên nghiệp. Dòng “So với tháng trước”: dấu <b>+</b> là số người mới có tên, dấu <b>−</b> là số người không còn tên. Thu nhập chịu thuế gồm lương, phụ cấp và thưởng của cả danh sách.</p>
       <p class="empty" id="importHint">Chọn một tháng để nhập hoặc xem lại bảng lương.</p>
       <div class="detail-area" id="importDetail" hidden>
         <div class="section-head" id="importHead"></div>
         <div class="drop" id="importDrop">
           <svg class="ic"><use href="#i-file"/></svg>
           <h3>Kéo file bảng lương vào đây</h3>
-          <p>File Excel .xlsx hoặc .xls có hai trang tính SQ-New và CN-New.</p>
+          <p>File Excel phải có hai trang tính đặt tên đúng là <b>SQ-New</b> và <b>CN-New</b>.</p>
           <div class="actions"><label class="btn primary file"><input type="file" id="importFile" accept=".xlsx,.xls">Chọn file</label>
           <button type="button" class="btn ghost" id="importCancel" hidden>Quay lại danh sách</button></div>
         </div>
@@ -148,7 +152,7 @@
 
     <section class="view" id="view-monthly" hidden>
       <div class="months" id="monthlyMonths"></div>
-      <p class="muted"><b>SQ</b>, <b>CN</b>: số sĩ quan, quân nhân chuyên nghiệp trong bảng lương. <b>+</b> là người mới có tên, <b>−</b> là người không còn tên so với tháng trước. Số tiền là tổng thuế phải nộp của tháng, cộng từ thuế tính riêng từng người.</p>
+      <p class="muted"><b>SQ</b> là sĩ quan, <b>CN</b> là quân nhân chuyên nghiệp. Dòng “So với tháng trước”: dấu <b>+</b> là số người mới có tên, dấu <b>−</b> là số người không còn tên. Tổng thuế phải nộp là cộng số thuế của từng người trong tháng.</p>
       <p class="empty" id="monthlyHint">Chọn một tháng để xem bảng thuế.</p>
       <div class="empty" id="monthlyEmpty" hidden><p id="monthlyEmptyTitle"></p><button type="button" class="btn primary" id="monthlyImport">Nhập bảng lương tháng này</button></div>
       <div class="detail-area" id="monthlyDetail" hidden>
@@ -161,6 +165,7 @@
 
     <section class="view" id="view-annual" hidden>
       <div class="notice info" id="annualNotice" hidden><svg class="ic"><use href="#i-info"/></svg><p id="annualNoticeText"></p></div>
+      <div id="annualProblems"></div>
       <div id="annualConfig"></div>
       <div id="annualFilters"></div>
       <div class="panel flush" id="annualTable"></div>
@@ -179,10 +184,10 @@
           <label>Bản thân (đồng/tháng)<input class="money" id="set-self" type="text" inputmode="numeric" autocomplete="off"></label>
           <label>Mỗi người phụ thuộc (đồng/tháng)<input class="money" id="set-dependent" type="text" inputmode="numeric" autocomplete="off"></label>
         </div>
-        <p class="muted">Khi quyết toán năm, giảm trừ bản thân được tính đủ 12 tháng, kể cả người có lương dưới 12 tháng. Người phụ thuộc tính theo từng tháng trong bảng lương.</p>
+        <p class="muted">Cuối năm, mỗi người được giảm trừ bản thân đủ 12 tháng, kể cả người chỉ có lương vài tháng. Người phụ thuộc tính theo số người ghi trong bảng lương từng tháng. Chỉ thay đổi khi Nhà nước ban hành mức mới.</p>
       </div>
       <div class="panel">
-        <div class="panel-head"><h3>Biểu thuế lũy tiến từng phần</h3><button type="button" class="btn ghost sm" id="bracketAdd"><svg class="ic"><use href="#i-plus"/></svg>Thêm bậc</button></div>
+        <div class="panel-head"><h3>Các bậc thuế</h3><button type="button" class="btn ghost sm" id="bracketAdd"><svg class="ic"><use href="#i-plus"/></svg>Thêm bậc</button></div>
         <div class="bracket head" aria-hidden="true"><span></span><span>Đến mức (đồng/tháng)</span><span>Thuế suất (%)</span></div>
         <div id="bracketRows"></div>
         <div class="actions"><button type="button" class="btn primary" id="settingsSave">Lưu cấu hình</button>
@@ -190,7 +195,7 @@
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Sao lưu dữ liệu</h3></div>
-        <p class="muted">Bản sao lưu gồm bảng lương của mọi năm và cấu hình thuế. File có thông tin cá nhân, không gửi qua kênh không an toàn.</p>
+        <p class="muted">Nên sao lưu sau mỗi lần nhập lương, phòng khi máy hỏng hoặc cài lại máy. File có tiền lương và họ tên, chỉ cất ở nơi an toàn.</p>
         <div class="actions"><button type="button" class="btn ghost" id="backup"><svg class="ic"><use href="#i-download"/></svg>Tải bản sao lưu</button>
         <label class="btn ghost file"><input type="file" id="restore" accept=".json"><svg class="ic"><use href="#i-restore"/></svg>Khôi phục từ file</label></div>
       </div>
