@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 1.1.0 (29/12/2026)
+
+- Quyết toán năm: cột "Đã nộp" là tổng thuế đã tính cho từng tháng; cột cuối đổi thành "Hoàn thuế", bằng đã nộp trừ phải nộp, để trống nếu là số âm. Áp dụng cho bảng, phần chi tiết và file Excel. Bảng theo tháng giữ nguyên.
+- Nhập cùng lúc cả thư mục bảng lương: tự nhận tháng từ tên file, cho kiểm tra rồi lưu một lần.
+- Bỏ ghi chú miễn 50.000 đồng khi quyết toán vì bảng năm không còn cột "Còn phải nộp".
+- Dữ liệu mẫu có thêm bảng lương Excel của tháng 1 đến tháng 11.
+
 ## 1.0.1 (29/12/2026)
 
 - Thẻ tháng ở "Nhập bảng lương" và "Thuế theo tháng" ghi rõ từng con số là gì, kèm dòng chú thích bên dưới.

@@ -271,6 +271,69 @@ async function main() {
     });
   }
 
+  /* Dòng nào cũng phải có Hoàn thuế = Đã nộp − thuế cả năm, hoặc để trống khi là số âm. */
+  const checkRefund = async () => {
+    const heads = await page.$$eval("#annualTable thead th", (cells) => cells.map((c) => c.textContent));
+    assert.ok(heads.includes("Đã nộp") && heads.includes("Hoàn thuế") && !heads.includes("Còn phải nộp"));
+    const rows = await page.$$eval("#annualTable tr[data-row]", (list) =>
+      list.map((tr) => [...tr.children].slice(-3).map((c) => c.textContent.replace(/\./g, ""))),
+    );
+    assert.ok(rows.length > 60);
+    for (const [actual, paid, refund] of rows) {
+      const expected = Number(paid) - (Number(actual) || 0);
+      assert.equal(refund, expected < 0 ? "" : String(expected));
+    }
+    assert.ok(rows.some(([, , refund]) => Number(refund) > 0));
+  };
+
+  await step("nhập cả thư mục: đoán tháng, giữ tháng đã có, chặn trùng tháng", async () => {
+    await go("home");
+    await go("import");
+    const selects = page.locator("#dialogBody select");
+    await page.setInputFiles("#importFolder", SAMPLE);
+    await page.waitForSelector(".folder-files");
+    assert.equal(await selects.count(), 12); // bỏ qua file .json
+    const chosen = () => selects.evaluateAll((list) => list.map((el) => Number(el.value)).sort((a, b) => a - b));
+    assert.deepEqual(await chosen(), [0, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    await shot("13-nhap-thu-muc");
+    await page.locator("#dialogBody select").last().selectOption("3");
+    await page.click("#dialogOk");
+    await expectText("#dialogError", /Tháng 0?3 đang được chọn cho nhiều file/);
+    await page.check("#folderReplace");
+    assert.deepEqual(await chosen(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    await expectText("#dialogBody", /sẽ bị thay/);
+    await page.click("#dialogOk");
+    await expectText("#toasts", /Đã lưu 12 tháng/);
+    await shot("13-da-nhap-thu-muc");
+    await go("home");
+    await expectText("#statMonths", /^12\/12$/);
+  });
+
+  await step("nhập cả thư mục: file hỏng, file tạm, khác năm, không rõ tháng", async () => {
+    const folder = path.join(OUTPUT, "thu-muc-luong");
+    fs.rmSync(folder, { recursive: true, force: true });
+    fs.mkdirSync(path.join(folder, "phu"), { recursive: true });
+    const payroll = await makePayroll(page, []);
+    fs.writeFileSync(path.join(folder, "~$Luong T1.xlsx"), "tam");
+    fs.writeFileSync(path.join(folder, "Luong T2.xlsx"), "hong");
+    fs.writeFileSync(path.join(folder, "Luong T4-2025.xlsx"), payroll);
+    fs.writeFileSync(path.join(folder, "phu", "Bang luong <b>moi<b>.xlsx"), payroll);
+    await go("import");
+    await page.setInputFiles("#importFolder", folder);
+    await page.waitForSelector(".folder-files");
+    assert.equal(await page.locator(".folder-files li").count(), 3);
+    assert.equal(await page.locator(".folder-files .bad").count(), 1);
+    await expectText(".folder-files", /File ghi năm 2025/);
+    await expectText(".folder-files", /Không rõ tháng, hãy chọn/);
+    await expectText(".folder-files", /<b>moi<b>.xlsxTrong thư mục phu/);
+    await shot("14-thu-muc-co-loi");
+    await page.click("#dialogOk");
+    await expectText("#dialogError", /Chưa chọn tháng cho file nào/);
+    await page.click("#dialogCancel");
+    await go("home");
+    await expectText("#statMonths", /^12\/12$/);
+  });
+
   await step("dữ liệu mẫu: khôi phục 11 tháng, nhập tháng 12, quyết toán đủ năm", async () => {
     await go("settings");
     await page.setInputFiles("#restore", path.join(SAMPLE, "Du_lieu_mau_2026_11_thang.json"));
@@ -286,9 +349,24 @@ async function main() {
     await expectText("#statMonths", /^12\/12$/);
     await go("annual");
     assert.ok(await page.isHidden("#annualNotice"));
-    const paid = await page.$$eval("#annualTable tr > td:nth-last-child(2)", (cells) => cells.map((c) => c.textContent));
-    assert.ok(paid.length > 60 && paid.every((text) => text === "0"), "cột Đã nộp phải bằng 0");
+    await checkRefund();
     await shot("11-mau-quyet-toan");
+    await page.click('#annualTable tr[data-row="0"]');
+    await expectText("#annualTable .detail", /Phải nộp cả năm.*Đã nộp \(tổng thuế các tháng\).*Hoàn thuế/s);
+    await page.click('#annualTable tr[data-row="0"]');
+    await page.click("#annualFilters [data-layout=full]");
+    await checkRefund();
+    await shot("11-mau-du-18-cot");
+    await page.click("#annualFilters [data-layout=compact]");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#annualFilters [data-export]")]);
+    const file = path.join(OUTPUT, "quyet-toan-mau.xlsx");
+    await download.saveAs(file);
+    const cells = await page.evaluate(
+      async (bytes) => (await window.TNCN.excel.readWorkbook(new Blob([new Uint8Array(bytes)])))["Tổng"].flat(),
+      [...fs.readFileSync(file)],
+    );
+    assert.ok(cells.includes("Hoàn thuế") && cells.includes("18=17-16"));
+    assert.ok(!cells.includes("Tiền thuế còn phải nộp"));
     await page.setViewportSize({ width: 800, height: 800 });
     for (const [view, table] of [
       ["annual", "#annualTable"],

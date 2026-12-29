@@ -79,15 +79,21 @@
     r.missing[0].month
       ? `Thiếu số liệu tháng ${r.missing.map((m) => m.month).join(", ")}`
       : `Thiếu: ${r.missing.join("; ")}`;
-  const remainingCell = (r) => {
-    if (isNil(r.remaining)) return none;
-    if (r.waived) {
-      return {
-        html: `${money(r.remaining)}<small class="waived" title="Từ 50.000 đồng trở xuống">được miễn</small>`,
-      };
-    }
-    return money(r.remaining);
-  };
+  /* Hai cột cuối khác nhau giữa bảng tháng và bảng năm. Hoàn thuế âm (null) thì để trống. */
+  const MONTH_END = [
+    ["Đã nộp", "num", (r) => money(r.paid), "paid"],
+    ["Còn phải nộp", "num strong", (r) => result(r.remaining), "remaining"],
+  ];
+  const YEAR_END = [
+    ["Đã nộp", "num", (r) => money(r.paid), "paid", "Tổng thuế đã tính cho từng tháng trong năm"],
+    [
+      "Hoàn thuế",
+      "num strong",
+      (r) => (isNil(r.refund) ? "" : money(r.refund)),
+      "refund",
+      "Đã nộp trừ thuế phải nộp cả năm; để trống nếu là số âm",
+    ],
+  ];
   const rateCell = (r) => (isNil(r.rate) ? none : `${money(r.rate)}%`);
 
   const COMPACT = [
@@ -96,8 +102,6 @@
     ["Thu nhập tính thuế", "num", (r) => signed(r.taxable), "taxable"],
     ["Thuế suất", "ctr", rateCell, null],
     ["Thuế phải nộp", "num strong", (r) => result(r.actual), "actual"],
-    ["Đã nộp", "num", (r) => money(r.paid), "paid"],
-    ["Còn phải nộp", "num strong", remainingCell, "remaining"],
   ];
   const FULL = [
     ["Tổng số", "num strong g1", (r) => money(r.totalIncome), "totalIncome"],
@@ -114,15 +118,17 @@
     ["Tổng số", "num strong g3", (r) => result(r.taxTotal), "taxTotal"],
     ["Giảm thuế", "num g3", (r) => (r.reduction ? money(r.reduction) : none), "reduction"],
     ["Thực tế nộp", "num g3", (r) => result(r.actual), "actual"],
-    ["Đã nộp", "num", (r) => money(r.paid), "paid"],
-    ["Còn phải nộp", "num strong", remainingCell, "remaining"],
   ];
 
-  function fullHead() {
-    const alone = (i) => `<th rowspan="2" class="${FULL[i][1]}">${FULL[i][0]}</th>`;
+  const headCell = ([label, className, , , hint], attributes = "") =>
+    `<th ${attributes} class="${className}"${hint ? ` title="${hint}"` : ""}>${label}</th>`;
+
+  function fullHead(columns) {
+    const alone = (i) => headCell(columns[i], 'rowspan="2"');
     const group = (from, to) =>
-      FULL.slice(from, to)
-        .map(([label, className]) => `<th class="${className}">${label}</th>`)
+      columns
+        .slice(from, to)
+        .map((column) => headCell(column))
         .join("");
     return `<tr><th rowspan="2" class="ctr">STT</th><th rowspan="2">Họ và tên</th>
       <th colspan="4" class="group g1">Thu nhập chịu thuế</th><th colspan="5" class="group g2">Các khoản giảm trừ</th>
@@ -130,11 +136,11 @@
       <tr>${group(0, 4)}${group(4, 9)}${group(11, 14)}</tr>`;
   }
 
-  function taxTable(items, full) {
-    const columns = full ? FULL : COMPACT;
+  function taxTable(items, full, yearly) {
+    const columns = [...(full ? FULL : COMPACT), ...(yearly ? YEAR_END : MONTH_END)];
     const head = full
-      ? fullHead()
-      : `<tr><th class="ctr">STT</th><th>Họ và tên</th>${columns.map(([label, c]) => `<th class="${c}">${label}</th>`).join("")}</tr>`;
+      ? fullHead(columns)
+      : `<tr><th class="ctr">STT</th><th>Họ và tên</th>${columns.map((column) => headCell(column)).join("")}</tr>`;
     const totalRows = totalGroups(items).map(([label, list]) => {
       const total = tax.totals(list.map((item) => item.result));
       const cells = columns.map(([, className, , key]) => td(key ? money(total[key]) : "", className));
@@ -156,7 +162,7 @@
       <thead>${head}</thead><tbody>${totalRows.join("")}${rows.join("")}</tbody></table></div>`;
   }
 
-  function taxDetail(r, footer = "") {
+  function taxDetail(r, yearly, footer) {
     const line = (label, value, className = "") =>
       `<div class="${className}"><dt>${label}</dt><dd>${cellHtml(value)}</dd></div>`;
     const card = (title, lines) => `<section><h4>${title}</h4><dl>${lines.join("")}</dl></section>`;
@@ -177,16 +183,22 @@
         card("Tiền thuế", [
           line("Thuế tính theo biểu", result(r.taxTotal)),
           line("Giảm thuế", r.reduction ? money(r.reduction) : none),
-          line("Đã nộp", money(r.paid)),
-          line("Còn phải nộp", remainingCell(r), "sum"),
+          ...(yearly
+            ? [
+                line("Phải nộp cả năm", money(r.actual)),
+                line("Đã nộp (tổng thuế các tháng)", money(r.paid)),
+                line("Hoàn thuế", isNil(r.refund) ? "" : money(r.refund), "sum"),
+              ]
+            : [line("Đã nộp", money(r.paid)), line("Còn phải nộp", result(r.remaining), "sum")]),
         ])
       : `<p class="missing">${missingText(r)}. Bổ sung số liệu để tính thuế.</p>`;
     return `<div class="detail">${cards}${footer}</div>`;
   }
 
-  /* Vẽ bảng thuế vào host và gắn thao tác mở chi tiết từng dòng. detailFooter(item) trả về HTML thêm. */
-  function renderTaxTable(host, items, { full, detailFooter = () => "" }) {
-    host.innerHTML = taxTable(items, full);
+  /* Vẽ bảng thuế vào host và gắn thao tác mở chi tiết từng dòng. yearly: bảng quyết toán năm.
+     detailFooter(item) trả về HTML thêm. */
+  function renderTaxTable(host, items, { full, yearly = false, detailFooter = () => "" }) {
+    host.innerHTML = taxTable(items, full, yearly);
     App.addTopScroll(host);
     if (full) return;
     host.querySelector("tbody").onclick = (e) => {
@@ -196,10 +208,10 @@
       row.querySelector(".expand").setAttribute("aria-expanded", String(open));
       if (!open) return row.nextElementSibling.remove();
       const item = items[row.dataset.row];
-      const html = taxDetail(item.result, detailFooter(item));
+      const html = taxDetail(item.result, yearly, detailFooter(item));
       row.insertAdjacentHTML(
         "afterend",
-        `<tr class="detail-row"><td colspan="${COMPACT.length + 2}">${html}</td></tr>`,
+        `<tr class="detail-row"><td colspan="${row.cells.length}">${html}</td></tr>`,
       );
     };
   }

@@ -1,4 +1,4 @@
-/* Tạo bộ dữ liệu mẫu năm 2026 trong du-lieu-mau/: bản sao lưu có 11 tháng và bảng lương tháng 12.
+/* Tạo bộ dữ liệu mẫu năm 2026 trong du-lieu-mau/: bản sao lưu có 11 tháng và bảng lương Excel của 12 tháng.
    Mọi người và số liệu đều do file này bịa ra; chạy lại luôn cho cùng số liệu. Lệnh: npm run sample */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -186,8 +186,14 @@ async function main() {
 
   fs.mkdirSync(OUTPUT, { recursive: true });
   fs.writeFileSync(path.join(OUTPUT, "Du_lieu_mau_2026_11_thang.json"), JSON.stringify(backup));
-  const december = App.excel.buildWorkbook(App.TYPES.map((type) => payrollSheet(roster, type, 12)));
-  fs.writeFileSync(path.join(OUTPUT, "Luong_thang_12_2026.xlsx"), Buffer.from(await december.arrayBuffer()));
+  // Tháng 12 để riêng; tháng 1 đến 11 nằm trong thư mục con, để thử nhập cả thư mục du-lieu-mau.
+  const folder = path.join(OUTPUT, `Bang_luong_${YEAR}`);
+  fs.mkdirSync(folder, { recursive: true });
+  for (let month = 1; month <= 12; month++) {
+    const workbook = App.excel.buildWorkbook(App.TYPES.map((type) => payrollSheet(roster, type, month)));
+    const file = path.join(month === 12 ? OUTPUT : folder, `Luong_thang_${App.pad2(month)}_${YEAR}.xlsx`);
+    fs.writeFileSync(file, Buffer.from(await workbook.arrayBuffer()));
+  }
 }
 
 main();

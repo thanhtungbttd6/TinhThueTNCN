@@ -20,6 +20,7 @@
     else {
       App.renderTaxTable($("#annualTable"), items, {
         full: layout.full,
+        yearly: true,
         detailFooter: (item) => `<p class="muted">Tháng có lương: ${item.months.join(", ")}</p>`,
       });
     }
@@ -32,7 +33,7 @@
     $("#annualNotice").hidden = imported === 12;
     $("#annualNoticeText").textContent =
       `Mới nhập ${imported}/12 tháng nên kết quả là tạm tính.` +
-      " Giảm trừ bản thân đã tính đủ 12 tháng, vì vậy số thuế hiện thấp hơn thực tế.";
+      " Giảm trừ bản thân đã tính đủ 12 tháng, vì vậy số thuế hiện thấp hơn và số hoàn thuế hiện cao hơn thực tế.";
     renderTaxList();
   }
 
@@ -40,7 +41,7 @@
     const items = taxItems();
     if (!items.length) return App.notify("info", "Chưa có dữ liệu", "Hãy nhập bảng lương của ít nhất một tháng.");
     const fileName = `Thue_TNCN_quyet_toan_nam_${App.state.year}.xlsx`;
-    App.downloadBlob(App.excel.taxWorkbook(items), fileName);
+    App.downloadBlob(App.excel.taxWorkbook(items, true), fileName);
     App.toast(`Đã xuất ${fileName} với đủ danh sách của năm.`);
   }
 

@@ -97,25 +97,33 @@
     "otherDeduction",
     "taxable",
   ];
-  const AFTER_RATE = ["taxTotal", "reduction", "actual", "paid", "remaining"];
+  const AFTER_RATE = ["taxTotal", "reduction", "actual", "paid"];
 
   const ROW_STYLE = ["center", "text", ...Array(10).fill("number"), "percent", ...Array(5).fill("number")];
   const SUM_STYLE = ["boldText", "boldText", ...Array(16).fill("boldNumber")];
 
+  /* Cột 18 của bảng năm là số thuế được hoàn, thay cho số còn phải nộp của bảng tháng. */
+  const YEAR_LAST_COLUMN = { "Tiền thuế còn phải nộp": "Hoàn thuế", "18=16-17": "18=17-16" };
+
   /* entries: [{ name, type, result }] ; người thiếu số liệu có tên nhưng để trống các ô số. */
-  function taxSheet(name, entries, groups) {
-    const rows = TAX_HEADERS.map((cells, i) => ({ cells, style: "header", height: TAX_HEADER_HEIGHTS[i] }));
+  function taxSheet(name, entries, groups, yearly) {
+    const afterRate = [...AFTER_RATE, yearly ? "refund" : "remaining"];
+    const rows = TAX_HEADERS.map((cells, i) => ({
+      cells: yearly ? cells.map((text) => YEAR_LAST_COLUMN[text] || text) : cells,
+      style: "header",
+      height: TAX_HEADER_HEIGHTS[i],
+    }));
     entries.forEach(({ name: person, result: r }, i) => {
       const pick = (keys) => keys.map((key) => (r.complete ? r[key] : null));
       const rate = r.complete && r.rate !== null ? r.rate / 100 : null;
-      rows.push({ cells: [i + 1, person, ...pick(BEFORE_RATE), rate, ...pick(AFTER_RATE)], style: ROW_STYLE });
+      rows.push({ cells: [i + 1, person, ...pick(BEFORE_RATE), rate, ...pick(afterRate)], style: ROW_STYLE });
     });
     const merges = [...TAX_MERGES];
     for (const [label, list] of groups) {
       const total = App.tax.totals(list.map((e) => e.result));
       const pick = (keys) => keys.map((key) => total[key]);
       rows.push({
-        cells: [`${label} · ${list.length} Đồng chí`, "", ...pick(BEFORE_RATE), null, ...pick(AFTER_RATE)],
+        cells: [`${label} · ${list.length} Đồng chí`, "", ...pick(BEFORE_RATE), null, ...pick(afterRate)],
         style: SUM_STYLE,
       });
       merges.push(`A${rows.length}:B${rows.length}`);
@@ -123,16 +131,21 @@
     return { name, rows, merges, widths: TAX_WIDTHS, freeze: "C5" };
   }
 
-  function taxWorkbook(entries) {
+  function taxWorkbook(entries, yearly = false) {
     const [sq, cn] = App.TYPES.map((type) => entries.filter((e) => e.type === type));
     return App.excel.buildWorkbook([
-      taxSheet("SQ", sq, [["CỘNG SQ", sq]]),
-      taxSheet("CN", cn, [["CỘNG CN", cn]]),
-      taxSheet("Tổng", entries, [
-        ["CỘNG SQ", sq],
-        ["CỘNG CN", cn],
-        ["TỔNG CỘNG", entries],
-      ]),
+      taxSheet("SQ", sq, [["CỘNG SQ", sq]], yearly),
+      taxSheet("CN", cn, [["CỘNG CN", cn]], yearly),
+      taxSheet(
+        "Tổng",
+        entries,
+        [
+          ["CỘNG SQ", sq],
+          ["CỘNG CN", cn],
+          ["TỔNG CỘNG", entries],
+        ],
+        yearly,
+      ),
     ]);
   }
 

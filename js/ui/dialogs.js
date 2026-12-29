@@ -105,7 +105,7 @@
   }
 
   function keepFocusInside(event) {
-    const items = $$("#dialogBox input, #dialogBox button").filter((el) => !el.hidden);
+    const items = $$("#dialogBox input, #dialogBox select, #dialogBox button").filter((el) => !el.hidden);
     const edge = event.shiftKey ? items[0] : items[items.length - 1];
     if (document.activeElement !== edge) return;
     event.preventDefault();

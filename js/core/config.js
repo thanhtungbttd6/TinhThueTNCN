@@ -3,7 +3,7 @@
 (function (App) {
   "use strict";
 
-  App.VERSION = "1.0.1";
+  App.VERSION = "1.1.0";
   App.APP_NAME = "Quản lý Thuế TNCN";
 
   App.MONTHS = Array.from({ length: 12 }, (_, i) => `Tháng ${String(i + 1).padStart(2, "0")}`);
@@ -66,7 +66,4 @@
 
   /* Quyết toán năm luôn giảm trừ bản thân đủ 12 tháng, không phụ thuộc số tháng có lương. */
   App.SELF_DEDUCTION_MONTHS = 12;
-
-  /* Số thuế còn phải nộp sau quyết toán từ mức này trở xuống được miễn. */
-  App.SETTLEMENT_WAIVER = 50000;
 })((window.TNCN = window.TNCN || {}));

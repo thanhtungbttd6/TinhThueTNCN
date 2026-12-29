@@ -82,22 +82,37 @@ test("quyết toán: tháng dư giảm trừ bù cho tháng có thưởng nên t
   assert.equal(tax.annual(p, config2026).actual, 225000); // (190,5 − 186) triệu × 5%
 });
 
-test("đã nộp luôn bằng 0, còn phải nộp bằng số thuế thực tế", () => {
+test("bảng tháng: đã nộp bằng 0, còn phải nộp bằng số thuế thực tế", () => {
   const month = tax.monthly(person({ salary: 40e6, dependents: 1, taxPaid: 500000 }), config2026);
   assert.equal(month.paid, 0);
   assert.equal(month.remaining, 1330000);
-  const negative = tax.annual(yearOf([1, 2], { salary: 20e6, taxPaid: 225000 }), config2026);
-  assert.equal(negative.negative, true);
-  assert.equal(negative.paid, 0);
-  assert.equal(negative.remaining, null);
 });
 
-test("quyết toán: còn phải nộp từ 50.000 đồng trở xuống được đánh dấu miễn", () => {
-  const settle = (salary) => tax.annual(yearOf([1], { salary }), config2026); // giảm trừ cả năm 186 triệu
-  assert.equal(settle(187e6).remaining, 50000);
-  assert.equal(settle(187e6).waived, true);
-  assert.equal(settle(187.02e6).waived, false);
-  assert.equal(settle(186e6).waived, false);
+test("bảng năm: đã nộp là tổng thuế các tháng, hoàn thuế là phần vượt thuế cả năm", () => {
+  const mixed = App.peopleOfYear({
+    1: { SQ: [person({ salary: 25.5e6 })], CN: [] }, // thuế tháng 500.000
+    2: { SQ: [person({ salary: 165e6 })], CN: [] },
+  })[0];
+  const r = tax.annual(mixed, config2026);
+  assert.equal(r.paid, 500000 + tax.monthly(mixed.records[1], config2026).actual);
+  assert.equal(r.actual, 225000);
+  assert.equal(r.refund, r.paid - 225000);
+});
+
+test("bảng năm: thu nhập cả năm dưới mức giảm trừ thì hoàn toàn bộ số đã nộp", () => {
+  const r = tax.annual(yearOf([1, 2], { salary: 20e6 }), config2026);
+  assert.equal(r.negative, true);
+  assert.equal(r.paid, 450000);
+  assert.equal(r.refund, 450000);
+});
+
+test("bảng năm: đã nộp ít hơn phải nộp thì hoàn thuế để trống, không cộng vào tổng", () => {
+  // Mỗi tháng 0,45 đồng làm tròn thành 0, cả năm 5,4 đồng làm tròn thành 5.
+  const less = tax.annual(yearOf([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], { salary: 15500009 }), config2026);
+  assert.equal(less.paid, 0);
+  assert.equal(less.actual, 5);
+  assert.equal(less.refund, null);
+  assert.equal(tax.totals([less]).refund, 0);
 });
 
 test("đổi thành phần giữa năm: gộp thành một người khi không trùng tháng", () => {

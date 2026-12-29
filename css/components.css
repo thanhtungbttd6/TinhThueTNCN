@@ -11,6 +11,7 @@
 .btn.sun:hover{background:#ffb31a}
 .btn.danger{background:var(--coral);color:#fff}
 .btn.danger:hover{background:#b93430}
+.btn.busy{opacity:.6;pointer-events:none}
 .file input{position:absolute;width:1px;height:1px;opacity:0}
 .file:focus-within{outline:3px solid #0891c466;outline-offset:2px}
 .actions{display:flex;flex-wrap:wrap;gap:10px}

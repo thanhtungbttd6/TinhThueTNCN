@@ -194,7 +194,10 @@
         `Bảng lương chưa đúng mẫu: file cần có đủ hai trang tính tên ${quoteList(names)}. Vui lòng kiểm tra lại file đã chọn.`,
       );
     }
-    const result = { columns: {}, unnamed: 0 };
+    // Chữ ở các dòng đầu, thường có "BẢNG LƯƠNG THÁNG ... NĂM ...", để đoán tháng khi tên file không ghi.
+    const heading = sheets[names[0]].slice(0, HEADER_ROWS).flat();
+    const title = heading.filter((value) => typeof value === "string" && /\d/.test(value)).join(" ");
+    const result = { columns: {}, unnamed: 0, title };
     for (const type of App.TYPES) {
       const parsed = parsePeople(sheets[App.PAYROLL_SHEETS[type].sheet], type);
       result[type] = parsed.people;

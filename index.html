@@ -24,6 +24,7 @@
 <script defer src="js/excel/read-xlsx.js"></script>
 <script defer src="js/excel/read-xls.js"></script>
 <script defer src="js/excel/payroll-parser.js"></script>
+<script defer src="js/excel/period.js"></script>
 <script defer src="js/excel/write-xlsx.js"></script>
 <script defer src="js/excel/reports.js"></script>
 <script defer src="js/ui/icons.js"></script>
@@ -34,6 +35,7 @@
 <script defer src="js/ui/tables.js"></script>
 <script defer src="js/ui/month-grid.js"></script>
 <script defer src="js/ui/edit-person.js"></script>
+<script defer src="js/ui/folder-import.js"></script>
 <script defer src="js/views/welcome.js"></script>
 <script defer src="js/views/home.js"></script>
 <script defer src="js/views/import.js"></script>
@@ -122,6 +124,8 @@
     </section>
 
     <section class="view" id="view-import" hidden>
+      <div class="section-head"><p>Chọn từng tháng để nhập một file, hoặc nhập cùng lúc cả thư mục có bảng lương của nhiều tháng.</p>
+        <label class="btn primary file" id="importFolderButton"><input type="file" id="importFolder" webkitdirectory multiple><svg class="ic"><use href="#i-upload"/></svg><span>Nhập cả thư mục</span></label></div>
       <div class="months" id="importMonths"></div>
       <p class="muted"><b>SQ</b>, <b>CN</b>: số sĩ quan, quân nhân chuyên nghiệp trong bảng lương. <b>+</b> là người mới có tên, <b>−</b> là người không còn tên so với tháng trước. Số tiền là tổng lương, phụ cấp, thưởng và thu nhập khác chịu thuế của cả danh sách, chưa trừ khoản nào.</p>
       <p class="empty" id="importHint">Chọn một tháng để nhập hoặc xem lại bảng lương.</p>

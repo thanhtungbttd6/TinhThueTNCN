@@ -150,6 +150,24 @@
     }
   }
 
+  async function readFolder(e) {
+    const files = [...e.target.files];
+    e.target.value = "";
+    if (!files.length || !(await canLeave())) return;
+    const button = $("#importFolderButton");
+    const label = button.querySelector("span");
+    const idle = label.textContent;
+    button.classList.add("busy");
+    try {
+      const done = await App.importFolder(files, (read, total) => (label.textContent = `Đang đọc ${read + 1}/${total}`));
+      if (done) replacing = false;
+    } finally {
+      label.textContent = idle;
+      button.classList.remove("busy");
+    }
+    render();
+  }
+
   async function save() {
     const previous = saved();
     if (previous) {
@@ -237,6 +255,7 @@
     $("#importHead").addEventListener("click", onHeadClick);
     $("#importTable").addEventListener("click", onListClick);
     $("#importFile").addEventListener("change", (e) => readFile(e.target.files[0]));
+    $("#importFolder").addEventListener("change", readFolder);
     $("#importCancel").addEventListener("click", () => {
       replacing = false;
       render();

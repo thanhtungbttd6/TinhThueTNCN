@@ -5,9 +5,6 @@
   const { isNil } = App;
   const num = (value) => Number(value) || 0;
 
-  /* Cột "Đã nộp" luôn bằng 0: phần mềm không theo dõi việc nộp, toàn bộ số thuế hiện ở "Còn phải nộp". */
-  const PAID = 0;
-
   const insuranceOf = (p) => (isNil(p.bhxh) || isNil(p.bhyt) ? null : p.bhxh + p.bhyt);
   const incomeOf = (p) => (isNil(p.salary) || isNil(p.bonus) ? null : p.salary + p.bonus + num(p.otherIncome));
 
@@ -44,7 +41,7 @@
   function settle(parts, brackets, factor) {
     const deductions = parts.personal + parts.dependent + parts.insurance + parts.otherDeduction;
     const taxable = App.round2(parts.totalIncome - deductions);
-    const result = { ...parts, complete: true, deductions, taxable, paid: PAID };
+    const result = { ...parts, complete: true, deductions, taxable };
     if (taxable < 0) {
       return {
         ...result,
@@ -53,19 +50,18 @@
         taxTotal: null,
         reduction: null,
         actual: null,
-        remaining: null,
       };
     }
     const { tax, rate } = progressive(taxable, brackets, factor);
     const reduction = Math.min(tax, parts.reduction);
     const actual = tax - reduction;
-    return { ...result, rate, taxTotal: tax, reduction, actual, remaining: actual - PAID };
+    return { ...result, rate, taxTotal: tax, reduction, actual };
   }
 
   function monthly(p, config) {
     const missing = missingFields(p);
     if (missing.length) return { complete: false, missing };
-    return settle(
+    const result = settle(
       {
         totalIncome: incomeOf(p),
         salary: p.salary,
@@ -80,6 +76,8 @@
       config.brackets,
       1,
     );
+    // Bảng tháng: "Đã nộp" luôn bằng 0, toàn bộ số thuế của tháng hiện ở "Còn phải nộp".
+    return { ...result, paid: 0, remaining: result.actual };
   }
 
   /* person: một phần tử của App.peopleOfYear() */
@@ -106,9 +104,10 @@
       config.brackets,
       12,
     );
-    // Số phải nộp thêm rất nhỏ sau quyết toán được miễn; vẫn giữ nguyên con số, chỉ đánh dấu.
-    result.waived = result.remaining > 0 && result.remaining <= App.SETTLEMENT_WAIVER;
-    return result;
+    // Bảng năm: "Đã nộp" là tổng thuế đã tính cho từng tháng; phần vượt thuế cả năm là số được hoàn.
+    const paid = sum((r) => monthly(r, config).actual);
+    const refund = paid - num(result.actual);
+    return { ...result, paid, refund: refund < 0 ? null : refund };
   }
 
   const SUM_KEYS = [
@@ -127,6 +126,7 @@
     "actual",
     "paid",
     "remaining",
+    "refund",
   ];
 
   /* Cộng các kết quả đã tính được; người thiếu số liệu chỉ được đếm. */
